@@ -117,6 +117,33 @@ jobs:
           export PATH="$(cygpath -u "$VCPKG_INSTALLED")/x64-windows/bin:$PATH"
           cmake --install build --prefix "$STAGE"
           ls "$STAGE"
+
+          # Slim the package: everything below is deployed by windeployqt but never loaded
+          # by this app (only the Material Quick Controls style is used; the app has no
+          # QWidget or D3D12 code). Together they are about 45 MB of the installed tree.
+          # Keep Qt6QuickControls2{Material,Basic}StyleImpl.dll and d3dcompiler_47.dll:
+          # Material is the style in use, Basic is the fallback, and D3D11 compiles the
+          # QML shaders with the latter.
+          rm -rf "$STAGE/qml/QtQuick/Controls/FluentWinUI3" \
+                 "$STAGE/qml/QtQuick/Controls/Imagine" \
+                 "$STAGE/qml/QtQuick/Controls/Universal" \
+                 "$STAGE/qml/QtQuick/Controls/Fusion" \
+                 "$STAGE/qml/QtQuick/Controls/Windows" \
+                 "$STAGE/qml/QtQuick/NativeStyle"
+          rm -f "$STAGE"/Qt6QuickControls2FluentWinUI3StyleImpl.dll \
+                "$STAGE"/Qt6QuickControls2Imagine.dll \
+                "$STAGE"/Qt6QuickControls2ImagineStyleImpl.dll \
+                "$STAGE"/Qt6QuickControls2Universal.dll \
+                "$STAGE"/Qt6QuickControls2UniversalStyleImpl.dll \
+                "$STAGE"/Qt6QuickControls2Fusion.dll \
+                "$STAGE"/Qt6QuickControls2FusionStyleImpl.dll \
+                "$STAGE"/Qt6QuickControls2WindowsStyleImpl.dll
+          # Mesa's software OpenGL fallback, for machines without any D3D driver.
+          rm -f "$STAGE/opengl32sw.dll"
+          # DirectX 12 shader compiler; the default RHI backend here is D3D11.
+          rm -f "$STAGE/dxcompiler.dll" "$STAGE/dxil.dll"
+
+          du -sh "$STAGE" || true
           # Every library Cirrus.exe takes from vcpkg must be in the package: FFmpeg
           # (avcodec-63.dll …), OpenSSL (libcrypto-3-x64.dll), zlib (z.dll or zlib1.dll), zstd.
           shopt -s nullglob

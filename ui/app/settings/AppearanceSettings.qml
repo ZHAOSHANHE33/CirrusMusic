@@ -88,10 +88,10 @@ SettingsGroup {
     ChoiceSetting {
         text: qsTr("字体")
         supportingText: qsTr("界面文字的字体")
-        // No bundled choice in builds without MiSans.
+        // No bundled choice in builds without the bundled text font.
         options: [{
                 value: Fonts.Bundled,
-                text: qsTr("内置（MiSans）")
+                text: qsTr("内置（OPPO Sans）")
             }, {
                 value: Fonts.System,
                 text: qsTr("系统字体")

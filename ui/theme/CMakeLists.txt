@@ -35,20 +35,21 @@ qt_add_qml_module(cirrus_ui_theme
         fonts/MaterialSymbolsRounded.ttf
 )
 
-# The default text font, MiSans (fonts/MiSans-LICENSE.txt). 20 MB, so it is compiled as
-# a big resource rather than a C array. Builds without the file fall back to the system
-# font (for a smaller package without it, later).
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/fonts/MiSansVF.ttf")
+# The default text font, OPPO Sans 4.0 (fonts/OPPOSans-LICENSE.txt), subset to the GB2312
+# characters plus Latin, punctuation and symbols: 4.4 MB instead of the 21.7 MB original.
+# Compiled as a big resource rather than a C array. Builds without the file fall back to
+# the system font.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/fonts/OPPOSans40.ttf")
     # Not compressed: the font is used straight from the executable's pages (fonts.cpp).
-    qt_add_resources(cirrus_ui_theme cirrus_ui_theme_misans
+    qt_add_resources(cirrus_ui_theme cirrus_ui_theme_text
         BIG_RESOURCES
         PREFIX "/qt/qml/Cirrus/Theme"
-        FILES fonts/MiSansVF.ttf
+        FILES fonts/OPPOSans40.ttf
         OPTIONS -no-compress
     )
 else()
-    message(WARNING "ui/theme/fonts/MiSansVF.ttf is missing (tools/ui/prepare_fonts.py fetches "
-                    "it). Building without the bundled text font: text uses the system font.")
+    message(WARNING "ui/theme/fonts/OPPOSans40.ttf is missing (fonts/README.md describes it). "
+                    "Building without the bundled text font: text uses the system font.")
 endif()
 
 target_compile_features(cirrus_ui_theme PUBLIC cxx_std_20)

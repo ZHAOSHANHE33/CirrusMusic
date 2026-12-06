@@ -13,15 +13,16 @@ class QQmlEngine;
 namespace cirrus::ui
 {
 
-// Fonts for the whole UI (docs/ui/README.md §4.2, UQ-03). Text uses the bundled MiSans
-// by default; the user may pick the system UI font or any installed family instead
-// (`source`, `customFamily`, set from App.settings). Missing glyphs (Korean, emoji…)
-// fall back to the system fonts. Icons always use the bundled Material Symbols.
+// Fonts for the whole UI (docs/ui/README.md §4.2, UQ-03). Text uses the bundled OPPO Sans
+// 4.0 by default; the user may pick the system UI font or any installed family instead
+// (`source`, `customFamily`, set from App.settings). Missing glyphs (rare characters,
+// Korean, emoji…) fall back to the system fonts. Icons always use the bundled Material
+// Symbols.
 //
-// MiSans is one variable font whose `wght` axis runs continuously from 150 to 700, on
-// its own scale (Regular is 330, Bold 630), and Qt does not map QFont weights onto it.
-// So text fonts come from font(): for MiSans it maps CSS weights onto the axis (any
-// value, so weights can animate); other families get plain weights.
+// OPPO Sans is one variable font whose `wght` axis runs continuously from 100 to 700, and
+// Qt does not map QFont weights onto it. So text fonts come from font(): for the bundled
+// family it maps CSS weights onto the axis (any value, so weights can animate); other
+// families get plain weights.
 class Fonts : public QObject
 {
     Q_OBJECT
@@ -69,8 +70,8 @@ class Fonts : public QObject
     // The same in another family (the lyrics may have their own); "" or a family that
     // isn't installed gives font(). Bindings re-run on `sans` and `fontFiles` changes.
     Q_INVOKABLE QFont fontOf(const QString& family, qreal weight, qreal pixelSize) const;
-    // `font` with tabular (fixed-width) digits, for columns of numbers: MiSans's digits
-    // are proportional by default.
+    // `font` with tabular (fixed-width) digits, for columns of numbers: the bundled
+    // font's digits are proportional by default.
     Q_INVOKABLE static QFont tabular(QFont font);
     // Installed families, for picking a custom font.
     Q_INVOKABLE QStringList families() const;

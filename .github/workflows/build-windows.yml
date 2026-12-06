@@ -1,0 +1,16 @@
+# Builds the Windows packages on demand (Actions ▸ Build Windows ▸ Run workflow) and
+# leaves them as the `windows` artifact of the run. Release.yml remains the way to publish
+# a versioned GitHub release; this one is for trying a change without touching a tag.
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+    with:
+      package: true

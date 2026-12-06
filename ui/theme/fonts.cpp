@@ -20,13 +20,13 @@ namespace
 {
 const QString kSymbolsPath =
     QStringLiteral(":/qt/qml/Cirrus/Theme/fonts/MaterialSymbolsRounded.ttf");
-// Embedded only when tools/ui/prepare_fonts.py fetched it (ui/theme/CMakeLists.txt).
-const QString kMiSansPath = QStringLiteral(":/qt/qml/Cirrus/Theme/fonts/MiSansVF.ttf");
+// Embedded from ui/theme/fonts (ui/theme/CMakeLists.txt).
+const QString kTextFontPath = QStringLiteral(":/qt/qml/Cirrus/Theme/fonts/OPPOSans40.ttf");
 
 // A font in the resources is registered from its bytes, not by its path. Given a path
 // that is not a native file, Qt reads the whole file into memory again for every face it
-// makes, and a variable font is one face per weight in use: 20 MB each for MiSans, a few
-// hundred MB in all. The resource's bytes are used where they are (the font resources
+// makes, and a variable font is one face per weight in use: 4.4 MB each for OPPO Sans, a
+// few hundred MB in all. The resource's bytes are used where they are (the font resources
 // are not compressed, CMakeLists.txt), so registering copies nothing either.
 QString registerFont(const QString& path)
 {
@@ -46,19 +46,19 @@ QString registerFont(const QString& path)
     return families.constFirst();
 }
 
-// CSS weight -> MiSans `wght` (continuous, 150–700), interpolating linearly between its
-// named instances: Thin 150, ExtraLight 200, Light 250, Regular 330, Medium 380,
-// Semibold 520, Bold 630, Heavy 700.
-qreal misansWeight(qreal weight)
+// CSS weight -> OPPO Sans `wght` (continuous, 100–700), interpolating linearly between
+// these stops. Regular (400) maps to 460 rather than the font's own 400: at its default
+// the bundled family reads a little light on Windows, and body text is where that shows.
+qreal textWeight(qreal weight)
 {
     static constexpr std::array<std::pair<qreal, qreal>, 9> stops{{
         {100, 150},
-        {200, 200},
-        {300, 250},
-        {400, 330},
-        {500, 380},
-        {600, 520},
-        {700, 630},
+        {200, 240},
+        {300, 340},
+        {400, 460},
+        {500, 540},
+        {600, 620},
+        {700, 700},
         {800, 700},
         {900, 700},
     }};
@@ -96,8 +96,8 @@ Fonts::Fonts(QObject* parent)
     : QObject(parent), m_symbols(registerFont(kSymbolsPath)),
       m_system(QFontDatabase::systemFont(QFontDatabase::GeneralFont).family())
 {
-    if (QFile::exists(kMiSansPath))
-        m_bundled = registerFont(kMiSansPath);
+    if (QFile::exists(kTextFontPath))
+        m_bundled = registerFont(kTextFontPath);
     else
         log::info(lcUiTheme, "font.system_fallback");
     update();
@@ -152,7 +152,7 @@ QFont Fonts::fontOf(const QString& family, qreal weight, qreal pixelSize) const
     if (!m_bundled.isEmpty() && font.family() == m_bundled) {
         // Normal keeps Qt from faking bold on top of the axis.
         font.setWeight(QFont::Normal);
-        font.setVariableAxis(kWeightAxis, float(misansWeight(weight)));
+        font.setVariableAxis(kWeightAxis, float(textWeight(weight)));
     } else {
         font.setWeight(QFont::Weight(std::clamp(qRound(weight), 1, 1000)));
     }

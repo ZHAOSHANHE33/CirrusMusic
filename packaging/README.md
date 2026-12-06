@@ -94,7 +94,7 @@ JOBS=$(sysctl -n hw.ncpu) packaging/macos/build-package.sh <Qt 前缀> <deps> <�
 
 - Cirrus 本身是 MIT 许可证（根目录 `LICENSE`）。第三方声明在 `packaging/THIRD-PARTY-NOTICES.md`，许可原文在 `packaging/licenses/`，都随包安装（Linux `share/doc/cirrus/`，Windows `licenses\`）。
 - LGPL 的库全部动态链接、不加修改，用户可以替换包里的库；Release 附上 FFmpeg、QtKeychain 的原始源码。
-- MiSans 字体原样随应用分发，不单独分发（见 `ui/theme/fonts/README.md`）。
+- OPPO Sans 字体原样随应用分发（本构建已子集化，见 `ui/theme/fonts/README.md`），不单独分发。
 
 ## 工作流
 
