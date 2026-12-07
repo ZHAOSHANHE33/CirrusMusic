@@ -40,7 +40,7 @@ B.ScrollView {
         property int weight: 400
         property real size: 22
         color: page.foreground
-        // Fonts.font() maps the weight onto MiSans's axis; font.weight would not.
+        // Fonts.font() maps the weight onto the bundled font's axis; font.weight would not.
         font: Fonts.font(weight, size)
         elide: Text.ElideRight
         Layout.fillWidth: true
@@ -55,7 +55,7 @@ B.ScrollView {
             text: qsTr("字体")
         }
         Caption {
-            text: qsTr("文字：%1 · 图标：%2。内置字体为 MiSans（小米，可变字体，字重轴 150–700）；也可以用系统字体（%3）。这里切换不会保存，应用里在设置页选择。")
+            text: qsTr("文字：%1 · 图标：%2。内置字体为 OPPO Sans 4.0（可变字体，字重轴 100–700）；也可以用系统字体（%3）。这里切换不会保存，应用里在设置页选择。")
                 .arg(Fonts.sans).arg(Fonts.symbols || qsTr("未加载")).arg(Fonts.systemFamily)
         }
         ConnectedButtonGroup {
@@ -63,7 +63,7 @@ B.ScrollView {
             Repeater {
                 model: [{
                         value: Fonts.Bundled,
-                        label: qsTr("内置（MiSans）")
+                        label: qsTr("内置（OPPO Sans）")
                     }, {
                         value: Fonts.System,
                         label: qsTr("系统字体")
@@ -82,7 +82,7 @@ B.ScrollView {
         }
 
         Caption {
-            text: qsTr("字重 100–900（CSS 刻度；MiSans 映射到它的命名实例：400 Regular、500 Medium、600 Semibold、700 Bold）")
+            text: qsTr("字重 100–900（CSS 刻度；OPPO Sans 映射到它的可变轴 100–700，正文 400 落在 460）")
             Layout.topMargin: 12
         }
         Repeater {

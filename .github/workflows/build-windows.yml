@@ -60,7 +60,21 @@ jobs:
           tag="v$version"
           echo "publishing $tag"
           ls -lh dist
-          gh release create "$tag" \
-            --title "Cirrus $version-custom" \
-            --notes "自建构建（custom）：OPPO Sans 字体、更小的 Windows 包体、Apple Music 风格的播放页。完整改动见 CHANGELOG.md；上游作者见 https://github.com/Guang233/CirrusMusic 。" \
-            dist/* || gh release upload "$tag" dist/* --clobber
+          # The notes are this version's CHANGELOG section, not a fixed blurb: the update
+          # dialog shows them, and a hard-coded text would describe changes that version
+          # may not have.
+          notes=$(awk -v v="[$version]" '
+            $1 == "##" && $2 == v { on = 1; next }
+            on && $1 == "##" { exit }
+            on { print }
+          ' CHANGELOG.md)
+          if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
+            notes="自建构建 $version-custom，完整改动见 CHANGELOG.md。上游作者：https://github.com/Guang233/CirrusMusic"
+          fi
+          printf '%s\n' "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+            gh release edit "$tag" --title "Cirrus $version-custom" --notes "$notes"
+          else
+            gh release create "$tag" --title "Cirrus $version-custom" --notes "$notes" dist/*
+          fi
