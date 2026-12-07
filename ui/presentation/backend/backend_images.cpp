@@ -170,16 +170,20 @@ Request BackendImages::image(const QString& key, int size, Reply<QByteArray> rep
 void BackendImages::warnFailed(domain::CacheError error)
 {
     using domain::CacheError;
-    if (error == CacheError::Network || error == CacheError::Timeout ||
-        error == CacheError::Canceled || error == CacheError::StaleContext)
-        return;
+    // Timeouts and network errors are common and transient, so they stay out of the
+    // warning log; they are still recorded once at debug level, because a diagnostics
+    // bundle used to have no trace of them at all and covers could fail silently.
+    const bool transient = error == CacheError::Network || error == CacheError::Timeout ||
+                           error == CacheError::Canceled || error == CacheError::StaleContext;
     const quint32 bit = 1u << (unsigned(error) % 32);
     const bool first = !(m_warned & bit);
     m_warned |= bit;
-    if (first)
-        log::warn(lcUiBackend, "cover.failed", {{"err", error}, {"first", true}});
+    if (!first)
+        return;
+    if (transient)
+        log::debug(lcUiBackend, "cover.transient_failure", {{"err", error}, {"first", true}});
     else
-        log::debug(lcUiBackend, "cover.failed", {"err", error});
+        log::warn(lcUiBackend, "cover.failed", {{"err", error}, {"first", true}});
 }
 
 void BackendImages::finish(const QString& id, Outcome<QByteArray> outcome)

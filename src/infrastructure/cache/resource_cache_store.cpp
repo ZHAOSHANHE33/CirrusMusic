@@ -429,8 +429,13 @@ class StoreConnection : public QObject
             return false;
         }
         m_lock = std::make_unique<QLockFile>(path() + QStringLiteral(".lock"));
-        m_lock->setStaleLockTime(0);
-        if (!m_lock->tryLock(0)) {
+        // 30 s: long enough not to trip over a live instance (holding the lock is a
+        // millisecond job), short enough that a crash, a kill from the task manager or a
+        // leftover file no longer disables the resource cache until someone deletes it by
+        // hand. With 0 a lock is never stale, and one bad exit used to leave every cover
+        // blank forever, across restarts.
+        m_lock->setStaleLockTime(30000);
+        if (!m_lock->tryLock(3000)) {
             // Another Cirrus holds it (LockFailedError), or the folder refuses the lock file.
             report(
                 {"lock", {}, {}, QStringLiteral("QLockFile error %1").arg(int(m_lock->error()))});

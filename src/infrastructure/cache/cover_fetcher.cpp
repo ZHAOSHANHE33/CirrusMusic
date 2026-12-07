@@ -115,7 +115,10 @@ void CoverFetcher::request(CacheJob job)
     request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
     request.setRawHeader(QByteArrayLiteral("Accept"), QByteArrayLiteral("image/png,image/jpeg"));
     request.setRawHeader(QByteArrayLiteral("Accept-Encoding"), QByteArrayLiteral("identity"));
-    request.setTransferTimeout(5000);
+    // 12 s, close to the job's own 15 s deadline: the image hosts do a DNS lookup and a
+    // TLS handshake first, and six of these run at once, so a 5 s stall used to fail the
+    // covers that came late in a page.
+    request.setTransferTimeout(12000);
     pending->reply = m_network.get(request);
     pending->reply->setReadBufferSize(64 * 1024);
     pending->timer = new QTimer(this);

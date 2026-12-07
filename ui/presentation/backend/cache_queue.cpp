@@ -40,7 +40,7 @@ CacheQueue::~CacheQueue()
 quint64 CacheQueue::enqueue(Submit submit, Done done, Fail fail)
 {
     const quint64 ticket = ++m_nextTicket;
-    m_waiting.push_back(Job{ticket, std::move(submit), std::move(done), std::move(fail)});
+    m_waiting.push_back(Job{ticket, std::move(submit), std::move(done), std::move(fail), 0});
     schedulePump();
     return ticket;
 }
@@ -137,6 +137,16 @@ void CacheQueue::completed(const domain::CacheResult& result)
     if (result.error == domain::CacheError::Busy) {
         m_waiting.push_front(std::move(job));
         m_busy = true;
+        m_retry.start();
+        return;
+    }
+    // A cover that stalled or lost its connection is worth one more try: the image hosts
+    // do that now and then, and nothing about the failure is cached, so without this the
+    // cover stayed blank until the page was entered again.
+    if ((result.error == domain::CacheError::Timeout ||
+         result.error == domain::CacheError::Network) && job.attempts < 1) {
+        ++job.attempts;
+        m_waiting.push_back(std::move(job));
         m_retry.start();
         return;
     }

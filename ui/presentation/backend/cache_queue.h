@@ -52,6 +52,8 @@ class CacheQueue : public QObject
         Submit submit;
         Done done;
         Fail fail;
+        // Times it ran and came back with a timeout or a network error.
+        int attempts = 0;
     };
 
     // Whether the cache takes jobs now (backend ready, a settled session).
