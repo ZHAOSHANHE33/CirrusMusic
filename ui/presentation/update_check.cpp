@@ -28,6 +28,10 @@ constexpr qint64 kIntervalMs = 24 * 60 * 60 * 1000; // between checks of its own
 constexpr int kTimeoutMs = 15 * 1000;
 // The installer's download is aborted after this long without a byte.
 constexpr int kDownloadStallMs = 30 * 1000;
+// How long a source gets to prove itself before the next one is tried: a mirror that
+// stalled, or one that is running well under this much in ten seconds, is dropped.
+constexpr int kSourceProbeMs = 10 * 1000;
+constexpr qint64 kSourceProbeBytes = 400 * 1024;
 
 const char* outcomeName(UpdateCheck::Status status)
 {
@@ -41,10 +45,13 @@ const char* outcomeName(UpdateCheck::Status status)
     }
 }
 
-// Release downloads come from GitHub, which is slow or unreachable from mainland China.
-// These public prefixes proxy the very same URL; the installer is checked against the
-// SHA-256 the release lists, so a mirror that alters the file is caught and the next
-// source is tried. Direct GitHub stays last: elsewhere, nothing changes.
+// The installer comes from GitHub's release downloads. Which route to it is fastest
+// depends on the network: on some it runs at full speed, on others (mainland China, often)
+// it trickles or stalls while a public prefix mirror manages half a megabyte a second —
+// and on still others the mirror is the slow one. So GitHub is tried first, a mirror takes
+// over when the first ten seconds look too slow, and later mirrors take over from each
+// other the same way. The installer is checked against the SHA-256 the release lists, so
+// no mirror can change the bytes unnoticed.
 QList<QUrl> downloadSources(const QUrl& url)
 {
     static constexpr const char* kPrefixes[] = {
@@ -54,9 +61,9 @@ QList<QUrl> downloadSources(const QUrl& url)
     };
     const QString original = url.toString();
     QList<QUrl> sources;
+    sources.append(url);
     for (const char* prefix : kPrefixes)
         sources.append(QUrl(QString::fromLatin1(prefix) + original));
-    sources.append(url);
     return sources;
 }
 } // namespace
@@ -298,6 +305,9 @@ void UpdateCheck::beginDownloadAttempt()
     }
     m_downloadHash.reset();
     m_received = 0;
+    m_downloadClock.restart();
+    log::info(lcUi, "update.download_source",
+              {{"source", m_downloadSources.at(m_downloadSource).toString()}});
 
     if (!m_network)
         m_network = new QNetworkAccessManager(this);
@@ -318,6 +328,16 @@ void UpdateCheck::beginDownloadAttempt()
         }
         m_downloadHash.addData(data);
         emit downloadChanged();
+        // A source that trickles is given up on while another is left: GitHub direct runs
+        // at a few dozen KB/s on some networks, a mirror at several hundred, and the other
+        // way round elsewhere. Aborting makes the reply finish with an error, and
+        // downloadFinished() moves to the next source; the file starts over.
+        if (m_downloadSource + 1 < m_downloadSources.size() &&
+            m_downloadClock.elapsed() >= kSourceProbeMs && m_received < kSourceProbeBytes) {
+            log::info(lcUi, "update.download_slow_source",
+                      {{"received_kb", m_received / 1024}, {"ms", m_downloadClock.elapsed()}});
+            reply->abort();
+        }
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply] { downloadFinished(reply); });
     setDownload(Downloading);
