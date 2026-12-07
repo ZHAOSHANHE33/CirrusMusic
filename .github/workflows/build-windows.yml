@@ -1,11 +1,20 @@
-# Builds the Windows packages on demand (Actions ▸ Build Windows ▸ Run workflow), on every
-# push that can change the build (the repository is public, so Actions minutes are free),
-# and leaves them as the `windows` artifact of the run. Release.yml remains the way to
-# publish a versioned GitHub release; this one is for trying a change without touching a tag.
+# Builds the Windows packages: on demand (Actions ▸ Build Windows ▸ Run workflow), and on
+# every push that can change the build (the repository is public, so Actions minutes are
+# free). The packages land as the `windows` artifact of the run.
+#
+# Tick "release" when dispatching to also publish them as release v<version>: the app's own
+# update check reads this repository's releases/latest and expects the installer to be named
+# Cirrus-<version>-windows-x64-setup.exe, so the tag must be v<version> from CMakeLists.txt
+# (a "-custom" suffix would break that lookup; the release title carries it instead).
 name: Build Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Publish the packages as a GitHub release
+        type: boolean
+        default: false
   push:
     branches: [master]
     paths:
@@ -26,3 +35,32 @@ jobs:
     uses: ./.github/workflows/windows.yml
     with:
       package: true
+
+  release:
+    name: Publish release
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+        run: |
+          set -e
+          version=$(sed -nE 's/^project\(CirrusMusic VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          tag="v$version"
+          echo "publishing $tag"
+          ls -lh dist
+          gh release create "$tag" \
+            --title "Cirrus $version-custom" \
+            --notes "自建构建（custom）：OPPO Sans 字体、更小的 Windows 包体、Apple Music 风格的播放页。完整改动见 CHANGELOG.md；上游作者见 https://github.com/Guang233/CirrusMusic 。" \
+            dist/* || gh release upload "$tag" dist/* --clobber
