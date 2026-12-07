@@ -40,6 +40,25 @@ const char* outcomeName(UpdateCheck::Status status)
         return "failed";
     }
 }
+
+// Release downloads come from GitHub, which is slow or unreachable from mainland China.
+// These public prefixes proxy the very same URL; the installer is checked against the
+// SHA-256 the release lists, so a mirror that alters the file is caught and the next
+// source is tried. Direct GitHub stays last: elsewhere, nothing changes.
+QList<QUrl> downloadSources(const QUrl& url)
+{
+    static constexpr const char* kPrefixes[] = {
+        "https://ghfast.top/",
+        "https://gh-proxy.com/",
+        "https://ghproxy.net/",
+    };
+    const QString original = url.toString();
+    QList<QUrl> sources;
+    for (const char* prefix : kPrefixes)
+        sources.append(QUrl(QString::fromLatin1(prefix) + original));
+    sources.append(url);
+    return sources;
+}
 } // namespace
 
 UpdateCheck::UpdateCheck(AppSettings* settings, QObject* parent)
@@ -259,10 +278,31 @@ void UpdateCheck::downloadInstaller()
     log::info(lcUi, "update.download",
               {{"latest", m_release.version}, {"size_kb", asset.size / 1024}});
 
+    m_downloadSources = downloadSources(asset.url);
+    m_downloadSource = 0;
+    beginDownloadAttempt();
+}
+
+void UpdateCheck::beginDownloadAttempt()
+{
+    if (!m_release.installer || !m_downloadFile || m_downloadSources.isEmpty())
+        return;
+    const updates::Asset asset = *m_release.installer;
+    // A retry starts the file over: the digest covers the whole of it.
+    if (m_downloadFile->isOpen())
+        m_downloadFile->close();
+    if (!m_downloadFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        log::warn(lcUi, "update.download_failed", {"reason", QStringLiteral("file")});
+        downloadFailed(DownloadUnsaved);
+        return;
+    }
+    m_downloadHash.reset();
+    m_received = 0;
+
     if (!m_network)
         m_network = new QNetworkAccessManager(this);
     // GitHub redirects to its file host; Qt follows https redirects only (its default policy).
-    QNetworkRequest request(asset.url);
+    QNetworkRequest request(m_downloadSources.at(m_downloadSource));
     request.setHeader(QNetworkRequest::UserAgentHeader,
                       QStringLiteral("Cirrus/%1").arg(QCoreApplication::applicationVersion()));
     request.setTransferTimeout(kDownloadStallMs);
@@ -304,11 +344,21 @@ void UpdateCheck::downloadFinished(QNetworkReply* reply)
     else if (m_downloadHash.result() != asset.sha256)
         reason = QStringLiteral("digest");
     if (!reason.isEmpty()) {
-        QFile::remove(part);
         if (canceled) {
+            QFile::remove(part);
             log::info(lcUi, "update.download_canceled");
             return;
         }
+        // A mirror that stalled or dropped the connection is worth skipping; a file that
+        // arrived whole but failed the digest is not (it may have been altered on the way).
+        if (reason != u"digest" && m_downloadSource + 1 < m_downloadSources.size()) {
+            ++m_downloadSource;
+            log::info(lcUi, "update.download_retry",
+                      {{"source", m_downloadSources.at(m_downloadSource).toString()}});
+            beginDownloadAttempt();
+            return;
+        }
+        QFile::remove(part);
         log::warn(lcUi, "update.download_failed",
                   {{"reason", reason},
                    {"received_kb", m_received / 1024},

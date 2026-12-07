@@ -217,7 +217,14 @@ AudioStore::AudioStore(Options options, std::unique_ptr<QNetworkAccessManager> m
       m_manager(manager ? std::move(manager) : std::make_unique<QNetworkAccessManager>())
 {
     Q_ASSERT(m_manager->thread() == thread() && !m_manager->parent());
-    m_rootUsable = !m_options.root.isEmpty() && makePrivateDirectory(m_options.root);
+    if (!m_options.root.isEmpty()) {
+        // Same as the resource cache: a directory created by an elevated run belongs to
+        // Administrators, so fall back to a sibling this account owns (private_files.h).
+        const QString usable = storage::privateDirectoryFor(m_options.root);
+        m_rootUsable = !usable.isEmpty();
+        if (m_rootUsable)
+            m_options.root = usable;
+    }
     if (!m_options.root.isEmpty() && !m_rootUsable) {
         const storage::Refusal why = storage::lastRefusal();
         log::warn(lcMedia, "audio_cache.root_unusable",

@@ -305,6 +305,23 @@ std::unique_ptr<QFile> openPrivateFile(const QString&) { return {}; }
 
 #endif
 
+QString privateDirectoryFor(const QString& dir)
+{
+    if (dir.isEmpty() || !QDir::isAbsolutePath(dir) || QDir::cleanPath(dir) != dir)
+        return {};
+    if (makePrivateDirectory(dir))
+        return dir;
+    // The directory exists but belongs to another account, or the ACL lets others write it.
+    // Both only matter for the default location: fall back to a sibling this account owns
+    // rather than leaving the cache (covers, audio) dead for good. For anything else the
+    // caller gets nothing and logs the refusal, as before.
+    const Refusal why = lastRefusal();
+    if (QLatin1String(why.reason ? why.reason : "") != QLatin1String("owner"))
+        return {};
+    const QString sibling = dir + QStringLiteral("-user");
+    return makePrivateDirectory(sibling) ? sibling : QString();
+}
+
 Refusal lastRefusal() { return t_refusal; }
 
 } // namespace cirrus::storage

@@ -20,6 +20,13 @@ namespace cirrus::storage
 [[nodiscard]] bool isPrivateDirectory(const QString& dir);
 // Creates `dir` (not its parents) owner-only when missing, then checks it.
 [[nodiscard]] bool makePrivateDirectory(const QString& dir);
+// The directory a cache should use: `dir` itself when it is ours (creating it when
+// missing); otherwise, when it exists but belongs to another account — typically one made
+// while the app ran elevated, so its owner is Administrators and no ordinary run can ever
+// pass the check — a sibling `dir + "-user"` created by this account. Empty when neither
+// works. The caches are disposable, so a fresh sibling is better than a cache that stays
+// dead until someone deletes the old directory by hand.
+[[nodiscard]] QString privateDirectoryFor(const QString& dir);
 // `path` does not exist, or is a private regular file.
 [[nodiscard]] bool isPrivateFileOrAbsent(const QString& path);
 // Opens `path` read-write, creating it owner-only, never through a link; null unless the

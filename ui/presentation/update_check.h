@@ -5,9 +5,11 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
 class QFile;
@@ -120,6 +122,8 @@ class UpdateCheck : public QObject
     void setDownload(Download download);
     void downloadFailed(DownloadFailure why);
     void downloadFinished(QNetworkReply* reply);
+    // Starts the download from the current candidate (a mirror, or GitHub itself).
+    void beginDownloadAttempt();
     void removeDownloads() const;
     [[nodiscard]] QString downloadFolder() const;
 
@@ -137,6 +141,11 @@ class UpdateCheck : public QObject
     QFile* m_downloadFile = nullptr;
     QCryptographicHash m_downloadHash{QCryptographicHash::Sha256};
     qint64 m_received = 0;
+    // The mirrors to try, in order, ending with GitHub itself: release downloads are slow
+    // or unreachable from mainland China, and the installer is checked against the SHA-256
+    // the release lists, so a mirror cannot change it unnoticed.
+    QList<QUrl> m_downloadSources;
+    int m_downloadSource = 0;
     QElapsedTimer m_downloadClock;
     QString m_installer;      // the downloaded and checked file
     QString m_installerArmed; // installUpdate() asked for it

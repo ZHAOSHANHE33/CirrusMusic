@@ -342,6 +342,11 @@ class StoreConnection : public QObject
         : m_root(std::move(root)), m_mainPath(std::move(mainPath)), m_deliver(std::move(deliver)),
           m_flush(this) // a child: it moves to the cache's thread with this
     {
+        // A directory left behind by an elevated run belongs to Administrators and can
+        // never pass the check again; use a sibling this account owns instead of failing
+        // every cover request for good (storage/private_files.h, privateDirectoryFor).
+        if (const QString usable = storage::privateDirectoryFor(m_root); !usable.isEmpty())
+            m_root = usable;
         m_flush.setSingleShot(true);
         connect(&m_flush, &QTimer::timeout, this, &StoreConnection::flush);
     }
