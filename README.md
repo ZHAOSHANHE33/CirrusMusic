@@ -5,27 +5,33 @@
   <a href="https://github.com/Guang233/CirrusMusic/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Guang233/CirrusMusic?style=flat-square" /></a>
   <a href="https://github.com/Guang233/CirrusMusic/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Guang233/CirrusMusic/total?style=flat-square" /></a>
   <a href="https://www.qt.io/"><img alt="Qt" src="https://img.shields.io/badge/Qt-6.10%2B-41CD52?style=flat-square&logo=qt&logoColor=white" /></a>
+  <a href="https://github.com/Guang233/CirrusMusic"><img alt="Upstream" src="https://img.shields.io/badge/upstream-Guang233%2FCirrusMusic-1f6feb?style=flat-square&logo=github" /></a>
 </p>
 
 # Cirrus
 
-> **本仓库是 [Guang233/CirrusMusic](https://github.com/Guang233/CirrusMusic) 的个人构建分支**，
-> 由 [ZHAOSHANHE33](https://github.com/ZHAOSHANHE33) 维护。全部设计与绝大多数代码都出自原作者，
-> 这里只是按个人喜好做的定制。**请优先使用原版、给原仓库点 Star**；本仓库的问题不要报给上游。
+> **本仓库是 [Guang233/CirrusMusic](https://github.com/Guang233/CirrusMusic) 的个人构建分支。**
+> 原项目与其作者 **[Guang233](https://github.com/Guang233)** —— 代码、界面设计、文档、打包与 CI 几乎全部出自他手，
+> 这里只按个人口味改了几处字体、包体和播放页细节。**请优先使用原版、给原仓库点 Star；本仓库的问题不要报给上游。**
 
-### 与原版的差异
+## 本构建做了什么
 
-| 项 | 原版 | 本构建 |
-| --- | --- | --- |
-| 界面字体 | MiSans VF（19.2 MB，字体许可要求原样分发） | **OPPO Sans 4.0 子集**（4.4 MB：GB2312 + 拉丁标点，正文 400 → 460 略加粗） |
-| Windows 包体 | setup 59.6 MB / zip 79.0 MB | **setup 39.5 MB / zip 51.7 MB**（去掉未使用的 Qt 控件风格、Mesa 软件 OpenGL、D3D12 着色器编译器） |
-| 播放页 | 默认流光背景，播放键无底形 | 默认**模糊封面**背景，播放键加**圆形半透明底**，封面圆角收到 2.2%（更接近 Apple Music 的比例） |
+| # | 改动 | 具体做法 | 效果 |
+| --- | --- | --- | --- |
+| 1 | **界面字体** | MiSans VF → OPPO Sans 4.0，用 fontTools 子集化为 GB2312 全部 7445 个字符 + ASCII/Latin-1/标点/箭头/全角形式，保留 `fvar` 可变字重轴（100–700）与 `kern`/`liga` 等排版特性 | 字体资源 **19.2 MB → 4.4 MB** |
+| 2 | **正文字重** | `fonts.cpp` 里 CSS 字重到 `wght` 的映射重写：正文（400）落在 **460**，其余按比例插值 | 默认字重比 Regular 略粗一档，正文更厚实 |
+| 3 | **Windows 包瘦身** | 打包时移除从未加载的内容：FluentWinUI3/Imagine/Universal/Fusion/Windows/NativeStyle 六套 Qt 控件风格、`opengl32sw.dll`（Mesa 软件渲染）、`dxcompiler.dll` + `dxil.dll`（D3D12 着色器编译器）；保留 Material/Basic 样式与 `d3dcompiler_47.dll` | setup **59.6 → 39.5 MB**（-33.6%），zip **79.0 → 51.7 MB**（-34.5%） |
+| 4 | **播放页质感** | 默认背景由「流光」改为「模糊封面」；播放/暂停键加圆形半透明底（`PlayerButton.filled`）；封面圆角改为边长 2.2% 的自适应值 | 更接近 Apple Music 播放页的观感 |
+| 5 | **构建流程** | vcpkg 依赖缓存加了「失败也保存」；artifact 保留 1 天（防 500 MB 存储上限）；`ci.yml` 对字体/文档/打包目录做 `paths-ignore`；push 自动出 Windows 包 | 单次构建从约 80 分钟降到约 25 分钟，存储不再堆积 |
+| 6 | **上游同步** | 新增 `sync-upstream.yml`，每夜自动合并上游 `master`，冲突时只告警、不推送 | 不会被上游甩下，也不会构建坏掉 |
+
+> 为什么不是 MiSans：它的字体许可要求「不得修改」，因此无法子集化，只能以 19.2 MB 原样嵌入可执行文件。换成可子集化的 OPPO Sans 后，字体部分直接省下 14.7 MB。细节见 [ui/theme/fonts/README.md](ui/theme/fonts/README.md)。
 
 ### 与上游同步
 
-本仓库是在上游历史基础上独立维护的（不是 GitHub 的 fork，fork 不能改名、也不能转私有/公开政策更受限），
-`.github/workflows/sync-upstream.yml` 每天自动把上游 `master` 合进来，也可以在 Actions 里手动触发「Sync upstream」。
-合并冲突时任务不会中断，会在运行摘要里提示，需要人工处理；冲突处原则上保留本仓库的字体、打包与播放页改动。
+本仓库是在上游历史基础上独立维护的（不是 GitHub 的 fork —— fork 不能改名，且公开 fork 无法再转私有）。
+`.github/workflows/sync-upstream.yml` 每天北京时间 04:00 自动把上游 `master` 合进来，也可以在 Actions 里手动触发「Sync upstream」。
+合并冲突时任务不中断，会在运行摘要里提示需要人工处理；冲突处原则上保留本仓库的字体、打包与播放页改动。
 
 ---
 
@@ -150,7 +156,8 @@ python3 tools/now-playing/cirrus_now_playing.py --once   # 打印一份快照（
 
 ## 致谢
 
-- **[Guang233](https://github.com/Guang233)**：Cirrus 的作者。本仓库几乎全部代码、界面设计、文档与工程配置都来自他的 [CirrusMusic](https://github.com/Guang233/CirrusMusic)，这里只是在上面做了字体、包体与播放页的个人定制。没有他就没有这个项目——请给原仓库点 Star，并优先使用原版。
+- **[Guang233](https://github.com/Guang233)** —— Cirrus 的作者，也是这个项目里几乎所有东西的创造者：C++/Qt Quick 的界面、自研 gapless 音频引擎、逐字歌词、云盘、一起听、打包与 CI。本仓库的代码、设计与文档都来自他的 [CirrusMusic](https://github.com/Guang233/CirrusMusic)，这里仅做了字体、包体和播放页三处个人定制。**没有他就没有这个项目 —— 请给原仓库点 Star，并优先使用原版。**
+- **Thanks to [Guang233](https://github.com/Guang233) for Cirrus.** Everything here is his work; this repository only swaps the bundled font, trims the Windows package and polishes the player page. Please use and support the upstream project.
 - [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland)（illogical-impulse）：界面里的许多控件借鉴了它的设计。
 - [NeteaseCloudMusicApiEnhanced/api-enhanced](https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced)：本项目的大部分接口来源于此。
 - OPPO Sans 与 Material Symbols 的字体作者与许可见 [ui/theme/fonts/README.md](ui/theme/fonts/README.md)。
