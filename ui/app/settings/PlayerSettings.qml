@@ -185,13 +185,13 @@ SettingsGroup {
     }
     ChoiceSetting {
         text: qsTr("歌词字体")
-        // No bundled choice in builds without MiSans.
+        // No bundled choice in builds without the bundled text font.
         options: [{
                 value: 0,
                 text: qsTr("跟随界面")
             }, {
                 value: 1,
-                text: "MiSans"
+                text: qsTr("OPPO Sans")
             }, {
                 value: 2,
                 text: qsTr("自定义")

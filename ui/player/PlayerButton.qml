@@ -14,14 +14,19 @@ T.AbstractButton {
     property string glyph
     property real iconSize: 24
     property color color
+    // A translucent disc behind the icon, brightening a little under the pointer: the
+    // play/pause button's shape in the Apple Music-like page. Without it the button is
+    // bare and only tints on hover.
+    property bool filled: false
+    property real fillAlpha: 0.16
     // Icon FILL axis (animated); checkable buttons fill when checked.
     property real iconFill: checkable ? (checked ? 1 : 0) : 1
     property bool showToolTip: true
     // The icon grows and springs back when a press fills it (a like, expressive.md §5).
     property bool pops: false
 
-    implicitWidth: iconSize + 20
-    implicitHeight: iconSize + 20
+    implicitWidth: iconSize + (filled ? 40 : 20)
+    implicitHeight: iconSize + (filled ? 40 : 20)
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     Accessible.name: text
@@ -55,7 +60,9 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: height / 2
-        color: Qt.alpha(control.color, 0.12 * hover.value)
+        color: control.filled
+               ? Qt.alpha(control.color, control.fillAlpha + 0.06 * hover.value)
+               : Qt.alpha(control.color, 0.12 * hover.value)
 
         FocusRing {
             shown: InputMode.keyboard && control.visualFocus

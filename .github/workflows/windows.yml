@@ -61,6 +61,7 @@ jobs:
         run: choco install ninja ${{ inputs.package && 'innosetup' || '' }} -y --no-progress
 
       - name: Cache vcpkg packages
+        id: vcpkg-cache
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/vcpkg-cache
@@ -174,3 +175,16 @@ jobs:
           name: windows
           path: dist/*
           if-no-files-found: error
+          # The installers are ~40 MB and ~52 MB; keep a day, not GitHub's default
+          # 90, or a few runs fill the 500 MB of artifact storage a Free account has.
+          retention-days: 1
+
+      # actions/cache's own post step is skipped when the job fails, which threw away a
+      # 40-minute vcpkg build after one bad step. Save the cache here regardless.
+      - name: Save vcpkg binary cache after a failed build
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ hashFiles('packaging/windows/vcpkg.json') }}

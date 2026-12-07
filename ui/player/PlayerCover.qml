@@ -14,7 +14,9 @@ Item {
     id: root
 
     required property PlayerPalette colors
-    readonly property real radius: Theme.shape.medium
+    // About 2 % of the side, the proportion Apple Music's player uses, with a floor for
+    // small covers (the mini player's).
+    readonly property real radius: Math.max(8, Math.round(width * 0.022))
     // The drawn cover, scaled while paused: the shared element flies to its rect.
     readonly property Item art: drawn
     // The largest the cover gets, in device pixels.

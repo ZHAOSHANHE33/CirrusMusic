@@ -8,6 +8,13 @@ name: CI
 on:
   push:
     branches: [master]
+    # Fonts, packaging and docs don't change what the tests cover; a font swap used to
+    # cost 50 minutes of Linux build for nothing.
+    paths-ignore:
+      - 'ui/theme/fonts/**'
+      - 'packaging/**'
+      - '**.md'
+      - '.github/workflows/apply-patch.yml'
   pull_request:
   workflow_dispatch:
     inputs:

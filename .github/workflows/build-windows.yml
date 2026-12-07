@@ -1,10 +1,22 @@
-# Builds the Windows packages on demand (Actions ▸ Build Windows ▸ Run workflow) and
-# leaves them as the `windows` artifact of the run. Release.yml remains the way to publish
-# a versioned GitHub release; this one is for trying a change without touching a tag.
+# Builds the Windows packages on demand (Actions ▸ Build Windows ▸ Run workflow), on every
+# push that can change the build (the repository is public, so Actions minutes are free),
+# and leaves them as the `windows` artifact of the run. Release.yml remains the way to
+# publish a versioned GitHub release; this one is for trying a change without touching a tag.
 name: Build Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'src/**'
+      - 'ui/**'
+      - 'third_party/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'packaging/windows/**'
+      - '.github/workflows/windows.yml'
+      - '.github/workflows/build-windows.yml'
 
 permissions:
   contents: read

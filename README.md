@@ -9,6 +9,26 @@
 
 # Cirrus
 
+> **本仓库是 [Guang233/CirrusMusic](https://github.com/Guang233/CirrusMusic) 的个人构建分支**，
+> 由 [ZHAOSHANHE33](https://github.com/ZHAOSHANHE33) 维护。全部设计与绝大多数代码都出自原作者，
+> 这里只是按个人喜好做的定制。**请优先使用原版、给原仓库点 Star**；本仓库的问题不要报给上游。
+
+### 与原版的差异
+
+| 项 | 原版 | 本构建 |
+| --- | --- | --- |
+| 界面字体 | MiSans VF（19.2 MB，字体许可要求原样分发） | **OPPO Sans 4.0 子集**（4.4 MB：GB2312 + 拉丁标点，正文 400 → 460 略加粗） |
+| Windows 包体 | setup 59.6 MB / zip 79.0 MB | **setup 39.5 MB / zip 51.7 MB**（去掉未使用的 Qt 控件风格、Mesa 软件 OpenGL、D3D12 着色器编译器） |
+| 播放页 | 默认流光背景，播放键无底形 | 默认**模糊封面**背景，播放键加**圆形半透明底**，封面圆角收到 2.2%（更接近 Apple Music 的比例） |
+
+### 与上游同步
+
+本仓库是在上游历史基础上独立维护的（不是 GitHub 的 fork，fork 不能改名、也不能转私有/公开政策更受限），
+`.github/workflows/sync-upstream.yml` 每天自动把上游 `master` 合进来，也可以在 Actions 里手动触发「Sync upstream」。
+合并冲突时任务不会中断，会在运行摘要里提示，需要人工处理；冲突处原则上保留本仓库的字体、打包与播放页改动。
+
+---
+
 **Cirrus is an unofficial desktop client for NetEase Cloud Music, built with C++ and Qt Quick, made for Linux first.** It streams, caches and plays music with its own gapless audio engine, shows word-by-word lyrics, and keeps your playlists, likes and listening history in sync with your NetEase account. The interface follows Material 3 Expressive and works fully from the keyboard. The app is in Chinese.
 
 ---
@@ -130,12 +150,14 @@ python3 tools/now-playing/cirrus_now_playing.py --once   # 打印一份快照（
 
 ## 致谢
 
+- **[Guang233](https://github.com/Guang233)**：Cirrus 的作者。本仓库几乎全部代码、界面设计、文档与工程配置都来自他的 [CirrusMusic](https://github.com/Guang233/CirrusMusic)，这里只是在上面做了字体、包体与播放页的个人定制。没有他就没有这个项目——请给原仓库点 Star，并优先使用原版。
 - [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland)（illogical-impulse）：界面里的许多控件借鉴了它的设计。
 - [NeteaseCloudMusicApiEnhanced/api-enhanced](https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced)：本项目的大部分接口来源于此。
+- OPPO Sans 与 Material Symbols 的字体作者与许可见 [ui/theme/fonts/README.md](ui/theme/fonts/README.md)。
 
 ## 许可证
 
-[MIT](LICENSE)。安装包附带的第三方软件（Qt、FFmpeg、QtKeychain、MiSans 字体、Material Symbols 等）及其许可证见 [packaging/THIRD-PARTY-NOTICES.md](packaging/THIRD-PARTY-NOTICES.md)。
+[MIT](LICENSE)。安装包附带的第三方软件（Qt、FFmpeg、QtKeychain、OPPO Sans 字体、Material Symbols 等）及其许可证见 [packaging/THIRD-PARTY-NOTICES.md](packaging/THIRD-PARTY-NOTICES.md)。
 
 ## Star History
 

@@ -1,0 +1,52 @@
+# Pulls the upstream project into this build every night, so the customisations here (the
+# OPPO Sans text font, the slimmer Windows package, the Apple Music-like player page) stay
+# on top of the author's latest work. Fork's "Sync fork" button would do the same, but this
+# repository is an independent copy, and a workflow can also run on a schedule.
+#
+# Conflicts are reported, not forced: the job stops before pushing and says so in the run
+# summary, and the fork keeps building from its last good commit until a human resolves it.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '0 20 * * *' # 04:00 in UTC+8
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.MIRROR_TOKEN }}
+          fetch-depth: 0
+
+      - name: Merge upstream master
+        run: |
+          set -e
+          git config user.name "cirrus-sync-bot"
+          git config user.email "cirrus-sync-bot@users.noreply.github.com"
+          git remote add upstream https://github.com/Guang233/CirrusMusic.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/Guang233/CirrusMusic.git
+          git fetch --no-tags upstream master
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "already up to date" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git merge --no-edit upstream/master; then
+            git push origin master
+            echo "merged upstream/master and pushed" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            git merge --abort
+            {
+              echo "### 上游合并有冲突，未推送"
+              echo ""
+              echo "上游改动碰到了本仓库定制过的文件（字体、打包、播放页）。"
+              echo "需要人工合并：本地 \`git fetch upstream && git merge upstream/master\` 解决冲突后再推。"
+              echo "本仓库继续用上一个好版本构建，不受影响。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi

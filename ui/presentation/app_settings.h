@@ -53,7 +53,7 @@ class AppSettings : public QObject
     // Theme.Variant: TonalSpot (0) …
     CIRRUS_SETTING(int, variant, setVariant, "appearance/variant", 0)
     CIRRUS_SETTING(bool, reducedMotion, setReducedMotion, "appearance/reducedMotion", false)
-    // Fonts.TextSource: Bundled (0, MiSans, default), System, Custom.
+    // Fonts.TextSource: Bundled (0, OPPO Sans, default), System, Custom.
     CIRRUS_SETTING(int, fontSource, setFontSource, "appearance/fontSource", 0)
     // Family for fontSource Custom.
     CIRRUS_SETTING(QString, customFontFamily, setCustomFontFamily, "appearance/customFontFamily",
@@ -152,10 +152,10 @@ class AppSettings : public QObject
     CIRRUS_SETTING(int, playerAutoHide, setPlayerAutoHide, "player/autoHide", 3)
     // The view it opens with, the last one used: 0 cover, 1 lyrics, 2 queue.
     CIRRUS_SETTING(int, playerView, setPlayerView, "player/view", 1)
-    // Background: 0 flowing light, 1 blurred cover, 2 solid, 3 still light (the flowing
-    // light's look, not moving); and the flow's speed:
-    // 0 slow, 1 standard, 2 fast.
-    CIRRUS_SETTING(int, playerBackground, setPlayerBackground, "player/background", 0)
+    // Background: 1 blurred cover (the default: the Apple Music-like page), 0 flowing
+    // light, 2 solid, 3 still light (the flowing light's look, not moving); and the
+    // flow's speed: 0 slow, 1 standard, 2 fast.
+    CIRRUS_SETTING(int, playerBackground, setPlayerBackground, "player/background", 1)
     CIRRUS_SETTING(int, playerFlowSpeed, setPlayerFlowSpeed, "player/flowSpeed", 1)
     // The cover tilts toward the pointer.
     CIRRUS_SETTING(bool, playerTilt, setPlayerTilt, "player/tilt", true)
