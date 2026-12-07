@@ -28,10 +28,28 @@ constexpr qint64 kIntervalMs = 24 * 60 * 60 * 1000; // between checks of its own
 constexpr int kTimeoutMs = 15 * 1000;
 // The installer's download is aborted after this long without a byte.
 constexpr int kDownloadStallMs = 30 * 1000;
-// How long a source gets to prove itself before the next one is tried: a mirror that
-// stalled, or one that is running well under this much in ten seconds, is dropped.
-constexpr int kSourceProbeMs = 10 * 1000;
-constexpr qint64 kSourceProbeBytes = 400 * 1024;
+// Probing, with the numbers the Android clients (Mei, LumaGA) settled on: read up to
+// 48 KB from each source to rank them, count one that gives less than 8 KB (an error page,
+// usually) as dead, and measure over 8 seconds — a shorter window is skewed by TCP slow
+// start. Below 12 KB/s the next source is worth trying.
+constexpr qint64 kProbeBytes = 48 * 1024;
+constexpr qint64 kMinProbeBytes = 8 * 1024;
+constexpr int kProbeTimeoutMs = 6 * 1000;
+constexpr int kSpeedWindowMs = 8 * 1000;
+constexpr qint64 kMinSpeedBps = 12 * 1024;
+// Public GitHub prefix mirrors: community services that come and go. Which one is fastest
+// cannot be guessed (on one network GitHub direct runs at full speed, on another it
+// trickles at 30 KB/s), so the probe decides and GitHub itself is the last resort.
+struct Mirror {
+    const char* label;
+    const char* prefix;
+};
+constexpr Mirror kMirrors[] = {
+    {"ghfast.top", "https://ghfast.top/"},
+    {"ghproxy.net", "https://ghproxy.net/"},
+    {"gh-proxy.com", "https://gh-proxy.com/"},
+    {"moeyy.xyz", "https://github.moeyy.xyz/"},
+};
 
 const char* outcomeName(UpdateCheck::Status status)
 {
@@ -45,27 +63,12 @@ const char* outcomeName(UpdateCheck::Status status)
     }
 }
 
-// The installer comes from GitHub's release downloads. Which route to it is fastest
-// depends on the network: on some it runs at full speed, on others (mainland China, often)
-// it trickles or stalls while a public prefix mirror manages half a megabyte a second —
-// and on still others the mirror is the slow one. So GitHub is tried first, a mirror takes
-// over when the first ten seconds look too slow, and later mirrors take over from each
-// other the same way. The installer is checked against the SHA-256 the release lists, so
-// no mirror can change the bytes unnoticed.
-QList<QUrl> downloadSources(const QUrl& url)
-{
-    static constexpr const char* kPrefixes[] = {
-        "https://ghfast.top/",
-        "https://gh-proxy.com/",
-        "https://ghproxy.net/",
-    };
-    const QString original = url.toString();
-    QList<QUrl> sources;
-    sources.append(url);
-    for (const char* prefix : kPrefixes)
-        sources.append(QUrl(QString::fromLatin1(prefix) + original));
-    return sources;
-}
+// The installer comes from GitHub's release downloads, and which route to it is fastest
+// depends on the network: on some GitHub direct runs at full speed, on others (mainland
+// China, often) it trickles while a public prefix mirror manages several hundred KB/s, and
+// elsewhere the mirror is the slow one. So every source is probed in parallel and the
+// fastest wins; the installer is checked against the SHA-256 the release lists, so no
+// mirror can change the bytes unnoticed.
 } // namespace
 
 UpdateCheck::UpdateCheck(AppSettings* settings, QObject* parent)
@@ -264,7 +267,9 @@ void UpdateCheck::downloadFailed(DownloadFailure why)
 
 void UpdateCheck::downloadInstaller()
 {
-    if (!canInstall() || m_downloadReply)
+    // Not while a download is running, nor while the sources are still being probed
+    // (there is no reply to guard on yet).
+    if (!canInstall() || m_downloadReply || m_probesPending > 0)
         return;
     const updates::Asset asset = *m_release.installer;
     removeDownloads();
@@ -281,62 +286,185 @@ void UpdateCheck::downloadInstaller()
     }
     m_downloadHash.reset();
     m_received = 0;
+    m_downloadSource = 0;
+    m_downloadSpeed = 0;
     m_downloadClock.start();
     log::info(lcUi, "update.download",
               {{"latest", m_release.version}, {"size_kb", asset.size / 1024}});
 
-    m_downloadSources = downloadSources(asset.url);
+    m_downloadSources.clear();
+    m_downloadSources.append({QStringLiteral("GitHub"), asset.url});
+    const QString original = asset.url.toString();
+    for (const Mirror& mirror : kMirrors)
+        m_downloadSources.append({QString::fromLatin1(mirror.label),
+                                  QUrl(QString::fromLatin1(mirror.prefix) + original)});
+    // Downloading already, so the row says so while the sources are being probed.
+    setDownload(Downloading);
+    probeSources();
+}
+
+void UpdateCheck::probeSources()
+{
+    if (m_downloadSources.isEmpty()) {
+        beginDownloadAttempt();
+        return;
+    }
+    if (!m_network)
+        m_network = new QNetworkAccessManager(this);
+    m_probes = QList<qint64>(m_downloadSources.size(), 0);
+    m_probesPending = m_downloadSources.size();
+    for (int i = 0; i < m_downloadSources.size(); ++i) {
+        QNetworkRequest request(m_downloadSources.at(i).url);
+        request.setHeader(QNetworkRequest::UserAgentHeader,
+                          QStringLiteral("Cirrus/%1").arg(QCoreApplication::applicationVersion()));
+        request.setRawHeader("Range",
+                             QByteArrayLiteral("bytes=0-") + QByteArray::number(kProbeBytes - 1));
+        request.setTransferTimeout(kProbeTimeoutMs);
+        auto* reply = m_network->get(request);
+        auto* clock = new QElapsedTimer;
+        clock->start();
+        // The probe only measures: what it reads is thrown away.
+        connect(reply, &QNetworkReply::finished, this, [this, reply, clock, i] {
+            const QByteArray bytes = reply->readAll();
+            const qint64 elapsed = clock->elapsed();
+            delete clock;
+            reply->deleteLater();
+            // A rate, not a byte count: a 15 KB/s source fills the window too if nothing
+            // times out, and the ranking loses its meaning. Less than 8 KB is an error page.
+            m_probes[i] = bytes.size() < kMinProbeBytes || elapsed <= 0
+                              ? 0
+                              : bytes.size() * 1000 / elapsed;
+            if (--m_probesPending > 0)
+                return;
+            QStringList measured;
+            for (int j = 0; j < m_downloadSources.size(); ++j)
+                measured << QStringLiteral("%1=%2 KB/s")
+                                .arg(m_downloadSources.at(j).label,
+                                     QString::number(m_probes.at(j) / 1024));
+            log::info(lcUi, "update.probe",
+                      {{"sources", measured.join(QStringLiteral(", "))}});
+            startFastestSource();
+        });
+    }
+}
+
+void UpdateCheck::startFastestSource()
+{
+    // The user may have canceled while the sources were being probed.
+    if (m_download != Downloading || !m_release.installer)
+        return;
+    // Fastest first; a source the probe could not reach goes last but is still tried,
+    // since a probe can fail on a momentary hiccup and a slow source beats none.
+    QList<int> order;
+    for (int i = 0; i < m_downloadSources.size(); ++i)
+        order.append(i);
+    std::stable_sort(order.begin(), order.end(),
+                     [this](int a, int b) { return m_probes.at(a) > m_probes.at(b); });
+    QList<DownloadSource> ranked;
+    ranked.reserve(order.size());
+    for (int i : order)
+        ranked.append(m_downloadSources.at(i));
+    m_downloadSources = ranked;
     m_downloadSource = 0;
     beginDownloadAttempt();
 }
 
 void UpdateCheck::beginDownloadAttempt()
 {
-    if (!m_release.installer || !m_downloadFile || m_downloadSources.isEmpty())
+    if (!m_release.installer || !m_downloadFile || m_downloadSources.isEmpty() ||
+        m_downloadSource >= m_downloadSources.size())
         return;
     const updates::Asset asset = *m_release.installer;
-    // A retry starts the file over: the digest covers the whole of it.
+    const DownloadSource source = m_downloadSources.at(m_downloadSource);
+    m_sourceLabel = source.label;
     if (m_downloadFile->isOpen())
         m_downloadFile->close();
-    if (!m_downloadFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        log::warn(lcUi, "update.download_failed", {"reason", QStringLiteral("file")});
-        downloadFailed(DownloadUnsaved);
-        return;
+    // Resume what the previous source wrote: the digest covers the whole file and hashing
+    // carries on from where it stopped, so a source that turns out to be slow costs only
+    // the seconds it wasted, not the bytes it downloaded.
+    qint64 offset = m_downloadFile->exists() ? m_downloadFile->size() : 0;
+    if (offset < 0 || offset >= asset.size)
+        offset = 0;
+    const bool resuming = offset > 0;
+    if (resuming) {
+        if (!m_downloadFile->open(QIODevice::ReadWrite) || !m_downloadFile->seek(offset)) {
+            log::warn(lcUi, "update.download_failed", {"reason", QStringLiteral("file")});
+            downloadFailed(DownloadUnsaved);
+            return;
+        }
+    } else {
+        if (!m_downloadFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            log::warn(lcUi, "update.download_failed", {"reason", QStringLiteral("file")});
+            downloadFailed(DownloadUnsaved);
+            return;
+        }
+        m_downloadHash.reset();
+        m_received = 0;
     }
-    m_downloadHash.reset();
-    m_received = 0;
+    m_attemptBytes = 0;
+    m_windowBytes = 0;
+    m_windowClock.restart();
+    m_downloadSpeed = 0;
+    m_rangeChecked = false;
     m_downloadClock.restart();
     log::info(lcUi, "update.download_source",
-              {{"source", m_downloadSources.at(m_downloadSource).toString()}});
+              {{"source", source.label}, {"resume_from_kb", offset / 1024}});
+    emit downloadChanged();
 
     if (!m_network)
         m_network = new QNetworkAccessManager(this);
     // GitHub redirects to its file host; Qt follows https redirects only (its default policy).
-    QNetworkRequest request(m_downloadSources.at(m_downloadSource));
+    QNetworkRequest request(source.url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
                       QStringLiteral("Cirrus/%1").arg(QCoreApplication::applicationVersion()));
     request.setTransferTimeout(kDownloadStallMs);
+    if (resuming)
+        request.setRawHeader("Range",
+                             QByteArrayLiteral("bytes=") + QByteArray::number(offset) + "-");
     m_downloadReply = m_network->get(request);
     QNetworkReply* reply = m_downloadReply;
     connect(reply, &QNetworkReply::readyRead, this, [this, reply, size = asset.size] {
         const QByteArray data = reply->readAll();
-        m_received += data.size();
-        // Never more than GitHub said the file has.
-        if (m_received > size || m_downloadFile->write(data) != data.size()) {
+        if (data.isEmpty())
+            return;
+        // A source that ignores Range answers 200 with the whole file: start over.
+        if (!m_rangeChecked) {
+            m_rangeChecked = true;
+            if (m_received > 0 &&
+                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200) {
+                if (!m_downloadFile->resize(0) || !m_downloadFile->seek(0)) {
+                    reply->abort();
+                    return;
+                }
+                m_downloadHash.reset();
+                m_received = 0;
+            }
+        }
+        if (m_downloadFile->write(data) != data.size()) {
             reply->abort();
             return;
         }
+        m_received += data.size();
+        m_attemptBytes += data.size();
+        m_windowBytes += data.size();
         m_downloadHash.addData(data);
         emit downloadChanged();
-        // A source that trickles is given up on while another is left: GitHub direct runs
-        // at a few dozen KB/s on some networks, a mirror at several hundred, and the other
-        // way round elsewhere. Aborting makes the reply finish with an error, and
-        // downloadFinished() moves to the next source; the file starts over.
-        if (m_downloadSource + 1 < m_downloadSources.size() &&
-            m_downloadClock.elapsed() >= kSourceProbeMs && m_received < kSourceProbeBytes) {
-            log::info(lcUi, "update.download_slow_source",
-                      {{"received_kb", m_received / 1024}, {"ms", m_downloadClock.elapsed()}});
-            reply->abort();
+        // Speed is judged over an 8-second window (a shorter one is skewed by TCP slow
+        // start). Below 12 KB/s, with another source left, the next one is worth a try;
+        // aborting finishes the reply with an error and downloadFinished() moves on, the
+        // .part kept so the next source resumes from it.
+        if (m_windowClock.elapsed() >= kSpeedWindowMs) {
+            const qint64 elapsed = m_windowClock.elapsed();
+            m_downloadSpeed = m_windowBytes * 1000 / std::max<qint64>(1, elapsed);
+            m_windowClock.restart();
+            m_windowBytes = 0;
+            emit downloadChanged();
+            if (m_received < size && m_downloadSource + 1 < m_downloadSources.size() &&
+                m_downloadSpeed < kMinSpeedBps) {
+                log::info(lcUi, "update.download_slow_source",
+                          {{"source", m_sourceLabel}, {"kb_s", m_downloadSpeed / 1024}});
+                reply->abort();
+            }
         }
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply] { downloadFinished(reply); });
@@ -369,12 +497,15 @@ void UpdateCheck::downloadFinished(QNetworkReply* reply)
             log::info(lcUi, "update.download_canceled");
             return;
         }
-        // A mirror that stalled or dropped the connection is worth skipping; a file that
+        // A source that stalled or dropped the connection is worth skipping; a file that
         // arrived whole but failed the digest is not (it may have been altered on the way).
+        // The .part stays: the next source resumes from it.
         if (reason != u"digest" && m_downloadSource + 1 < m_downloadSources.size()) {
             ++m_downloadSource;
             log::info(lcUi, "update.download_retry",
-                      {{"source", m_downloadSources.at(m_downloadSource).toString()}});
+                      {{"from", m_sourceLabel},
+                       {"to", m_downloadSources.at(m_downloadSource).label},
+                       {"reason", reason}});
             beginDownloadAttempt();
             return;
         }

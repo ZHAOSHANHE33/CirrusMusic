@@ -85,9 +85,17 @@ SettingsGroup {
         supportingText: {
             // The installer's download (Windows, update-check.md §9) comes first.
             switch (download) {
-            case UpdateCheck.Downloading:
-                return qsTr("正在下载 %1 · %2%").arg(App.updates.latestVersion)
-                        .arg(Math.floor(App.updates.downloadProgress * 100));
+            case UpdateCheck.Downloading: {
+                // The source and its measured speed: a slow download is easier to place
+                // (and to report) when it says whether it is on a mirror or on GitHub.
+                const from = App.updates.downloadSource;
+                const kb = Math.round(App.updates.downloadSpeed / 1024);
+                const percent = Math.floor(App.updates.downloadProgress * 100);
+                return from !== "" && kb > 0
+                       ? qsTr("正在下载 %1 · %2% · %3 · %4 KB/s").arg(App.updates.latestVersion)
+                             .arg(percent).arg(from).arg(kb)
+                       : qsTr("正在下载 %1 · %2%").arg(App.updates.latestVersion).arg(percent);
+            }
             case UpdateCheck.Downloaded:
                 return qsTr("%1 已下载").arg(App.updates.latestVersion);
             case UpdateCheck.DownloadFailed:

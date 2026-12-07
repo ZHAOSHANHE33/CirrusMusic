@@ -52,6 +52,10 @@ class UpdateCheck : public QObject
     Q_PROPERTY(int downloadFailure READ downloadFailure NOTIFY downloadChanged)
     // 0–1 while downloading.
     Q_PROPERTY(qreal downloadProgress READ downloadProgress NOTIFY downloadChanged)
+    // Which source the installer is coming from ("ghfast.top", "GitHub"), and its latest
+    // measured speed: a slow network is easier to understand when the source is visible.
+    Q_PROPERTY(QString downloadSource READ downloadSource NOTIFY downloadChanged)
+    Q_PROPERTY(qint64 downloadSpeed READ downloadSpeed NOTIFY downloadChanged)
 
   public:
     enum Status { Idle, Checking, UpToDate, Available, Failed };
@@ -84,6 +88,8 @@ class UpdateCheck : public QObject
     [[nodiscard]] int download() const { return m_download; }
     [[nodiscard]] int downloadFailure() const { return m_downloadFailure; }
     [[nodiscard]] qreal downloadProgress() const;
+    [[nodiscard]] QString downloadSource() const { return m_sourceLabel; }
+    [[nodiscard]] qint64 downloadSpeed() const { return m_downloadSpeed; }
 
     // The build's package ("linux", "windows", "macos", "aur"; empty for a development build),
     // from CMake's CIRRUS_PACKAGE; the install kind is refined at run time (an AppImage,
@@ -122,8 +128,14 @@ class UpdateCheck : public QObject
     void setDownload(Download download);
     void downloadFailed(DownloadFailure why);
     void downloadFinished(QNetworkReply* reply);
-    // Starts the download from the current candidate (a mirror, or GitHub itself).
+    // Starts the download from the current candidate, resuming the .part when it has bytes.
     void beginDownloadAttempt();
+    // Reads a small range from every source in parallel to rank them by measured speed
+    // (laid out after the Android clients: GitHub direct is fast on some networks, a
+    // mirror on others, and the order cannot be guessed).
+    void probeSources();
+    // Downloads from the fastest source, the dead ones last.
+    void startFastestSource();
     void removeDownloads() const;
     [[nodiscard]] QString downloadFolder() const;
 
@@ -141,11 +153,23 @@ class UpdateCheck : public QObject
     QFile* m_downloadFile = nullptr;
     QCryptographicHash m_downloadHash{QCryptographicHash::Sha256};
     qint64 m_received = 0;
-    // The mirrors to try, in order, ending with GitHub itself: release downloads are slow
-    // or unreachable from mainland China, and the installer is checked against the SHA-256
-    // the release lists, so a mirror cannot change it unnoticed.
-    QList<QUrl> m_downloadSources;
+    // A download endpoint: a public GitHub prefix mirror, or GitHub itself.
+    struct DownloadSource {
+        QString label;
+        QUrl url;
+    };
+    // Every source, probed in parallel and then ordered fastest first; dead ones stay at
+    // the end and are still tried, since a probe can fail on a momentary hiccup.
+    QList<DownloadSource> m_downloadSources;
+    QList<qint64> m_probes; // bytes/second measured per source
+    int m_probesPending = 0;
     int m_downloadSource = 0;
+    QString m_sourceLabel;   // shown in the download row
+    qint64 m_downloadSpeed = 0;
+    qint64 m_attemptBytes = 0; // written by the current attempt
+    bool m_rangeChecked = false; // whether this attempt saw the response status yet
+    QElapsedTimer m_windowClock;
+    qint64 m_windowBytes = 0;
     QElapsedTimer m_downloadClock;
     QString m_installer;      // the downloaded and checked file
     QString m_installerArmed; // installUpdate() asked for it
