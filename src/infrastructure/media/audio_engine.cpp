@@ -1046,7 +1046,7 @@ void AudioEngine::refresh(LoadToken token, MediaSource source)
         stream = m_next->stream;
     }
     if (stream)
-        m_store.refresh(stream->id(), source.url, source.validUntil);
+        m_store.refresh(stream->downloadId(), source.url, source.validUntil);
 }
 
 void AudioEngine::urlNeeded(quint64 stream)
