@@ -902,13 +902,16 @@ quint64 BackendFacade::setPlaybackVocals(quint64 generation, QList<domain::Vocal
 quint64 BackendFacade::submitPlayback(PlaybackCommand command)
 {
     Q_ASSERT(QThread::currentThread() == thread());
-    if (m_state != BackendState::Ready || m_pending.size() >= 32 || !m_snapshot.token.isValid() ||
-        (m_snapshot.phase != domain::SessionPhase::Guest &&
-         m_snapshot.phase != domain::SessionPhase::Authenticated))
-        return 0;
-    // A file the session added (LocalFiles): the provider's rules do not apply to it, and
-    // the coordinator plays it without resolving anything.
+    // A file the session added (LocalFiles): the provider's rules do not apply to it. It
+    // needs no account either - a valid session token and a guest/signed-in phase exist for
+    // the provider, and a local file has to play before anyone signs in.
     const bool localSong = domain::LocalFiles::isLocal(command.query.song.value);
+    if (m_state != BackendState::Ready || m_pending.size() >= 32 ||
+        (!localSong &&
+         (!m_snapshot.token.isValid() ||
+          (m_snapshot.phase != domain::SessionPhase::Guest &&
+           m_snapshot.phase != domain::SessionPhase::Authenticated))))
+        return 0;
     if (command.action == PlaybackAction::Play &&
         ((!localSong && !domain::validMusicId(command.query.song.value)) ||
          (!localSong && domain::qualityName(command.query.quality).isEmpty()) ||

@@ -275,9 +275,10 @@ bool PlaybackCoordinator::start(LoadToken token, StreamQuery query, TransportInt
                             (validMusicId(query.song.value) &&
                              !qualityName(query.quality).isEmpty());
     if ((intent != TransportIntent::Play && intent != TransportIntent::Pause) ||
-        !m_session.accepts(token.session) || token.generation <= m_lastGeneration ||
-        !wellFormed ||
-        (session.phase != SessionPhase::Guest && session.phase != SessionPhase::Authenticated)) {
+        (!localFile && !m_session.accepts(token.session)) ||
+        token.generation <= m_lastGeneration || !wellFormed ||
+        (!localFile && session.phase != SessionPhase::Guest &&
+         session.phase != SessionPhase::Authenticated)) {
         log::warn(lcPlayback, "load.refused",
                   {{"token", token.generation},
                    {"song", query.song.value},
