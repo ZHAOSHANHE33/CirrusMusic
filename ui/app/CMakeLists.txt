@@ -8,8 +8,6 @@ set(CIRRUS_EXECUTABLE "appCirrusMusic" CACHE STRING "File name of the app execut
 qt_add_executable(appCirrusMusic
     main.cpp
     app_icon.h
-    file_associations.h
-    file_associations.cpp
     gpu_preference.h
     gpu_preference.cpp
     memory.h

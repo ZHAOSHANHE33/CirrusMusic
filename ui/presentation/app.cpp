@@ -1,5 +1,5 @@
 #include "app.h"
-#include "app/file_associations.h"
+#include "file_associations.h"
 #include "app_link.h"
 #include "logging/log.h"
 #include "notice.h"

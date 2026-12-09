@@ -23,6 +23,8 @@ qt_add_qml_module(cirrus_presentation
         app.cpp
         app_settings.h
         app_settings.cpp
+        file_associations.h
+        file_associations.cpp
         shortcut_map.h
         shortcut_map.cpp
         formatter.h
