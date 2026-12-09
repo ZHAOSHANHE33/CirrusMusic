@@ -199,7 +199,7 @@ int main(int argc, char* argv[])
 
     // A second launch shows the running app's window instead.
     cirrus::ui::SingleInstance instance;
-    if (!instance.claim(link))
+    if (!instance.claim(link, audioFile.isEmpty() ? QUrl() : QUrl::fromLocalFile(audioFile)))
         return 0;
     startLog();
     cirrus::log::info(lcApp, "app.platform",
@@ -305,6 +305,10 @@ int main(int argc, char* argv[])
     // pass on.
     QObject::connect(&instance, &cirrus::ui::SingleInstance::linkRequested, presentation,
                      &cirrus::ui::App::openLink);
+    QObject::connect(&instance, &cirrus::ui::SingleInstance::fileRequested, presentation,
+                     [presentation](const QString& path) {
+                         presentation->player()->playLocalFile(QUrl::fromLocalFile(path));
+                     });
     if (!link.isEmpty())
         QTimer::singleShot(0, presentation, [presentation, link] { presentation->openLink(link); });
 #ifdef CIRRUS_UI_SMTC

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QUrl>
 
 #include <memory>
 
@@ -16,8 +17,10 @@ namespace cirrus::ui
 // running app to show its window and exits. The messages are
 //   activate [<xdg-activation-token>]\n
 //   open <xdg-activation-token or -> <orpheus link>\n
+//   play <xdg-activation-token or -> <percent-encoded file:// url>\n
 // the second for a link the browser launched it with (docs/ui/pages/open-links.md),
-// checked again (applink::plausible) on arrival; nothing else can be passed in.
+// checked again (applink::plausible) on arrival; the third for an audio file the file
+// association opened (settings › 本地音乐). Nothing else can be passed in.
 class SingleInstance : public QObject
 {
     Q_OBJECT
@@ -30,13 +33,16 @@ class SingleInstance : public QObject
     // owner does not answer (a stuck lock never blocks starting). False when the
     // running app took the activation; this process should exit.
     // `link`: an orpheus:// launch argument, passed on to the running app (else empty).
-    [[nodiscard]] bool claim(const QString& link = {});
+    // `file`: an audio file this launch was asked to play, passed on the same way.
+    [[nodiscard]] bool claim(const QString& link = {}, const QUrl& file = {});
 
   signals:
     // Another launch wants the window. `token` lets Wayland raise it; may be empty.
     void activateRequested(const QString& token);
     // …and wants it to open this orpheus:// link (after activateRequested).
     void linkRequested(const QString& link);
+    // …and wants this file (a local path) played.
+    void fileRequested(const QString& path);
 
   private:
     void listen(const QString& name);

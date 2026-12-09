@@ -24,6 +24,7 @@ constexpr int kWaitMs = 1000;
 
 const QByteArray kActivate = QByteArrayLiteral("activate");
 const QByteArray kOpen = QByteArrayLiteral("open");
+const QByteArray kPlay = QByteArrayLiteral("play");
 
 // The app's private runtime directory (0700).
 QString runtimeDir()
@@ -62,7 +63,7 @@ SingleInstance::SingleInstance(QObject* parent) : QObject(parent) {}
 
 SingleInstance::~SingleInstance() = default;
 
-bool SingleInstance::claim(const QString& link)
+bool SingleInstance::claim(const QString& link, const QUrl& file)
 {
     const QString dir = runtimeDir();
     const QString name = serverName(dir);
@@ -79,7 +80,10 @@ bool SingleInstance::claim(const QString& link)
     if (socket.waitForConnected(kWaitMs)) {
         QByteArray message = kActivate;
         const QByteArray token = qgetenv("XDG_ACTIVATION_TOKEN");
-        if (applink::plausible(link))
+        if (file.isLocalFile())
+            message = kPlay + ' ' + (validToken(token) ? token : QByteArrayLiteral("-")) + ' ' +
+                      file.toEncoded();
+        else if (applink::plausible(link))
             message = kOpen + ' ' + (validToken(token) ? token : QByteArrayLiteral("-")) + ' ' +
                       link.toLatin1();
         else if (validToken(token))
@@ -122,12 +126,19 @@ void SingleInstance::read(QLocalSocket* socket)
     const QList<QByteArray> parts = socket->readLine(kMaxMessage).trimmed().split(' ');
     socket->abort();
     const bool open = parts.size() == 3 && parts.first() == kOpen;
-    if (!open && (parts.size() > 2 || parts.first() != kActivate))
+    const bool play = parts.size() == 3 && parts.first() == kPlay;
+    if (!open && !play && (parts.size() > 2 || parts.first() != kActivate))
         return;
     const QByteArray token = parts.value(1);
     emit activateRequested(validToken(token) ? QString::fromLatin1(token) : QString());
     if (open && applink::plausible(QString::fromLatin1(parts.at(2))))
         emit linkRequested(QString::fromLatin1(parts.at(2)));
+    if (play) {
+        // Percent-encoded, so a path with spaces survives the line; only file:// is taken.
+        const QUrl url = QUrl::fromEncoded(parts.at(2));
+        if (url.isLocalFile() && !url.toLocalFile().isEmpty())
+            emit fileRequested(url.toLocalFile());
+    }
 }
 
 } // namespace cirrus::ui
