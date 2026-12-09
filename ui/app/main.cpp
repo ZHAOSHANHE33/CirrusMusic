@@ -44,6 +44,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 #ifdef CIRRUS_UI_TRAY
 // QSystemTrayIcon needs QApplication (docs/10-linux-integration.md §4).
 #include <QApplication>
