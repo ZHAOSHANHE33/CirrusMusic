@@ -294,9 +294,11 @@ class BackendFacade final : public QObject
     [[nodiscard]] quint64 requestTogether(domain::TogetherRequest request);
     void cancelTogether(quint64 id);
     [[nodiscard]] domain::PlaybackSnapshot playback() const { return m_playback; }
-    // Plays a file of the user's own: no provider request, no account needed. 0 when
-    // the backend is not up yet, the path is not local, or it is overloaded.
-    [[nodiscard]] quint64 playLocalFile(const QUrl& file);
+    // Plays a file of the user's own: no provider request, no account needed. `song` is the
+    // key the queue holds it under (domain::LocalFiles::idFor), so the snapshot can say what
+    // is playing; the provider never sees it. 0 when the backend is not up yet, the path is
+    // not local, or it is overloaded.
+    [[nodiscard]] quint64 playLocalFile(const QString& song, const QUrl& file);
     [[nodiscard]] quint64 playSong(domain::SongId song,
                                    domain::AudioQuality quality = domain::AudioQuality::Standard,
                                    domain::TransportIntent intent = domain::TransportIntent::Play);

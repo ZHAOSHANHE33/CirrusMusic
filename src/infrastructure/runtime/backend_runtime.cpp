@@ -342,7 +342,8 @@ class BackendWorker final : public QObject
                 m_preloadToken = {};
                 m_advancedFrom = {};
                 if (command.action == PlaybackAction::Play && command.localFile)
-                    accepted = m_playback->startLocal(command.token, *command.localFile);
+                    accepted = m_playback->startLocal(command.token, command.query.song,
+                                                       *command.localFile);
                 else if (command.action == PlaybackAction::Play)
                     accepted = m_playback->start(command.token, command.query, command.intent);
                 else

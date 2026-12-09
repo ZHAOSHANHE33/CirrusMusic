@@ -268,7 +268,7 @@ bool ListeningSession::playLocalFile(const QUrl& file)
     if (!candidate.replace({id}, {}, {}) ||
         !candidate.select(candidate.snapshot().entries.first().id))
         return false;
-    const quint64 command = m_backend.playLocalFile(file);
+    const quint64 command = m_backend.playLocalFile(id.value, file);
     if (command == 0)
         return false;
     commit(std::move(candidate), TransportIntent::Play, AudioQuality::Standard, false, false,

@@ -828,7 +828,7 @@ void BackendFacade::invalidatePlayback()
             emit playbackChanged(m_playback);
     });
 }
-quint64 BackendFacade::playLocalFile(const QUrl& file)
+quint64 BackendFacade::playLocalFile(const QString& song, const QUrl& file)
 {
     Q_ASSERT(QThread::currentThread() == thread());
     // Nothing about this is a provider request: no token, no phase, no resolution and no
@@ -838,6 +838,7 @@ quint64 BackendFacade::playLocalFile(const QUrl& file)
         return 0;
     PlaybackCommand command;
     command.action = PlaybackAction::Play;
+    command.query.song = domain::SongId{song};
     // The decoder is told the container by name (audio_decoder.cpp): a file of the user's own
     // has no provider metadata, so its extension is the only hint there is.
     domain::MediaSource source{file};
@@ -856,6 +857,8 @@ quint64 BackendFacade::playLocalFile(const QUrl& file)
     m_playback.token = command.token;
     m_playback.state = domain::PlaybackState::Resolving;
     m_playback.intent = command.intent;
+    // The queue's key, so the UI knows which row is playing; no provider sees it.
+    m_playback.song = command.query.song;
     log::info(lcPlayback, "playback.local",
               {{"command", command.id}, {"file", log::path(file.toLocalFile())}});
     emit playbackRequested(command);

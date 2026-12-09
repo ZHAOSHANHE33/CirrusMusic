@@ -19,7 +19,7 @@ class PlaybackCoordinator final : public QObject
                domain::TransportIntent intent = domain::TransportIntent::Play);
     // A file of the user's own: nothing to resolve, no provider, no session. The engine
     // reads it where it is (audio_engine.cpp, LocalFileSource).
-    bool startLocal(domain::LoadToken token, domain::MediaSource source);
+    bool startLocal(domain::LoadToken token, domain::SongId song, domain::MediaSource source);
     void stop(domain::LoadToken token = {});
     bool pause();
     bool resume();

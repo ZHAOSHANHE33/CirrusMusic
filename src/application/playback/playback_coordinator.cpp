@@ -322,7 +322,7 @@ bool PlaybackCoordinator::start(LoadToken token, StreamQuery query, TransportInt
         fail({PlaybackError::Unavailable});
     return true;
 }
-bool PlaybackCoordinator::startLocal(LoadToken token, MediaSource source)
+bool PlaybackCoordinator::startLocal(LoadToken token, SongId song, MediaSource source)
 {
     Q_ASSERT(QThread::currentThread() == thread());
     // No provider and no session: a local file plays whether or not anyone signed in. Only
@@ -336,6 +336,7 @@ bool PlaybackCoordinator::startLocal(LoadToken token, MediaSource source)
     m_snapshot = {};
     retire();
     m_snapshot.token = token;
+    m_snapshot.song = std::move(song); // the queue's key: the UI shows this row
     m_snapshot.state = PlaybackState::Loading;
     m_snapshot.intent = TransportIntent::Play;
     emit changed(m_snapshot);
