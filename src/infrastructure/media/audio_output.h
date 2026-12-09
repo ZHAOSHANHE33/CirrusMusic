@@ -7,6 +7,7 @@
 #include <vector>
 
 class QAudioSink;
+class QTimer;
 class QMediaDevices;
 
 namespace cirrus::media
@@ -90,7 +91,7 @@ class AudioOutput final : public QObject
     // rate stays, otherwise makes a new one (the producer restarts anyway).
     bool open();
     void close();
-    [[nodiscard]] bool isOpen() const { return m_sink != nullptr; }
+    [[nodiscard]] bool isOpen() const { return m_sink != nullptr || m_silentTimer != nullptr; }
     [[nodiscard]] int sampleRate() const { return m_rate; }
     [[nodiscard]] AudioRing* ring() const { return m_ring.get(); }
 
@@ -119,9 +120,13 @@ class AudioOutput final : public QObject
   private:
     void consume(QSpan<float> out);
     void devicesChanged();
+    // No endpoint at all: run the consumer on a timer (CIRRUS_SILENT_OUTPUT).
+    bool openSilent();
 
     QMediaDevices* m_devices = nullptr;
     std::unique_ptr<QAudioSink> m_sink;
+    QTimer* m_silentTimer = nullptr; // silent mode only; a child of this
+    std::vector<float> m_silentBuffer;
     QAudioDevice m_device;
     int m_rate = 0;
     std::unique_ptr<AudioRing> m_ring;

@@ -19,6 +19,22 @@ namespace
 {
 constexpr int kIoBuffer = 64 * 1024;
 constexpr qint64 kPrerollMs = 300; // decode this much before a seek target
+
+// Whether the container described by `format` may hold `actual`. `expected` is the codec the
+// provider's streams always use; a file of the user's own may be in a container that allows
+// more than one (wav: any PCM, mp4/m4a: AAC or ALAC, ogg: Vorbis or Opus).
+bool alsoAccepts(const QString& format, AVCodecID actual, AVCodecID expected)
+{
+    if (actual == expected)
+        return true;
+    if (format == QStringLiteral("wav")) // any PCM the wave container can carry
+        return av_get_bits_per_sample(actual) > 0;
+    if (format == QStringLiteral("m4a") || format == QStringLiteral("mp4"))
+        return actual == AV_CODEC_ID_AAC || actual == AV_CODEC_ID_ALAC;
+    if (format == QStringLiteral("ogg"))
+        return actual == AV_CODEC_ID_VORBIS || actual == AV_CODEC_ID_OPUS;
+    return false;
+}
 } // namespace
 
 AudioDecoder::~AudioDecoder()
@@ -104,6 +120,28 @@ bool AudioDecoder::open(std::shared_ptr<ByteSource> stream, const QString& forma
         input = av_find_input_format("flac");
         codecs = "flac";
         expected = AV_CODEC_ID_FLAC;
+    } else if (format == QStringLiteral("wav")) {
+        // A file of the user's own (settings › 本地音乐): PCM in a wave container.
+        input = av_find_input_format("wav");
+        codecs = "pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_u8,pcm_s16be,pcm_s24be,"
+                 "pcm_alaw,pcm_mulaw";
+        expected = AV_CODEC_ID_PCM_S16LE;
+    } else if (format == QStringLiteral("m4a") || format == QStringLiteral("mp4")) {
+        input = av_find_input_format("mov");
+        codecs = "aac,aac_fixed,alac";
+        expected = AV_CODEC_ID_AAC;
+    } else if (format == QStringLiteral("aac")) {
+        input = av_find_input_format("aac");
+        codecs = "aac,aac_fixed";
+        expected = AV_CODEC_ID_AAC;
+    } else if (format == QStringLiteral("ogg")) {
+        input = av_find_input_format("ogg");
+        codecs = "vorbis,opus";
+        expected = AV_CODEC_ID_VORBIS;
+    } else if (format == QStringLiteral("opus")) {
+        input = av_find_input_format("opus");
+        codecs = "opus";
+        expected = AV_CODEC_ID_OPUS;
     }
     if (!input) {
         failWith(PlaybackError::UnsupportedFormat);
@@ -125,7 +163,8 @@ bool AudioDecoder::open(std::shared_ptr<ByteSource> stream, const QString& forma
                                     },
                                     this};
     m_format->codec_whitelist = av_strdup(codecs);
-    m_format->format_whitelist = av_strdup(format == QStringLiteral("mp3") ? "mp3" : "flac");
+    // The demuxer that was picked, by name: "mp3", "flac", "wav", "mov,mp4,m4a,...".
+    m_format->format_whitelist = av_strdup(input->name);
     if (avformat_open_input(&m_format, nullptr, input, nullptr) < 0) {
         // avformat_open_input frees the context on failure.
         failWith(PlaybackError::UnsupportedFormat);
@@ -136,7 +175,9 @@ bool AudioDecoder::open(std::shared_ptr<ByteSource> stream, const QString& forma
         return false;
     }
     m_streamIndex = av_find_best_stream(m_format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-    if (m_streamIndex < 0 || m_format->streams[m_streamIndex]->codecpar->codec_id != expected) {
+    const AVCodecID actual =
+        m_streamIndex < 0 ? AV_CODEC_ID_NONE : m_format->streams[m_streamIndex]->codecpar->codec_id;
+    if (m_streamIndex < 0 || !alsoAccepts(format, actual, expected)) {
         failWith(PlaybackError::UnsupportedFormat);
         return false;
     }
@@ -145,7 +186,7 @@ bool AudioDecoder::open(std::shared_ptr<ByteSource> stream, const QString& forma
         if (int(i) != m_streamIndex)
             m_format->streams[i]->discard = AVDISCARD_ALL;
     const AVStream* audio = m_format->streams[m_streamIndex];
-    const AVCodec* codec = avcodec_find_decoder(expected);
+    const AVCodec* codec = avcodec_find_decoder(actual);
     m_codec = codec ? avcodec_alloc_context3(codec) : nullptr;
     if (!m_codec || avcodec_parameters_to_context(m_codec, audio->codecpar) < 0 ||
         avcodec_open2(m_codec, codec, nullptr) < 0 || m_codec->sample_rate <= 0 ||

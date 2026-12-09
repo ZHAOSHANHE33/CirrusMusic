@@ -1,4 +1,5 @@
 #include "backend_facade.h"
+#include <QFileInfo>
 #include "comment_write_requests.h"
 
 #include <QThread>
@@ -837,7 +838,11 @@ quint64 BackendFacade::playLocalFile(const QUrl& file)
         return 0;
     PlaybackCommand command;
     command.action = PlaybackAction::Play;
-    command.localFile = domain::MediaSource{file};
+    // The decoder is told the container by name (audio_decoder.cpp): a file of the user's own
+    // has no provider metadata, so its extension is the only hint there is.
+    domain::MediaSource source{file};
+    source.format = QFileInfo(file.toLocalFile()).suffix().toLower();
+    command.localFile = std::move(source);
     command.intent = domain::TransportIntent::Play;
     command.id = ++m_nextId;
     command.generation = m_generation;

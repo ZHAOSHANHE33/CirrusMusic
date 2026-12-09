@@ -2,7 +2,9 @@
 #include "automix/mix.h"
 #include <QAudioSink>
 #include <QMediaDevices>
+#include "logging/log.h"
 #include <QThread>
+#include <QTimer>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -102,8 +104,14 @@ bool AudioOutput::open()
 {
     close();
     const QAudioDevice device = QMediaDevices::defaultAudioOutput();
-    if (device.isNull())
-        return false;
+    if (device.isNull()) {
+        // No output endpoint at all (a virtual machine, a headless box, a jack that is not
+        // there). Playing is impossible, so unless this is asked for, say so and stop —
+        // opening a sink against no device is what used to fail as NoOutput.
+        if (!qEnvironmentVariableIsSet("CIRRUS_SILENT_OUTPUT"))
+            return false;
+        return openSilent();
+    }
     QAudioFormat format;
     format.setChannelCount(2);
     format.setSampleFormat(QAudioFormat::Float);
@@ -124,8 +132,40 @@ bool AudioOutput::open()
     return true;
 }
 
+bool AudioOutput::openSilent()
+{
+    // The consumer runs off a 20 ms timer instead of the device's callback, so decoding,
+    // position, seeking and the end of a track behave exactly as they would; what is
+    // missing is the sound. It exists for a machine with no endpoint at all: it says
+    // whether a file decodes and the pipeline keeps up, nothing more.
+    constexpr int kSilentRate = 48000;
+    constexpr int kPeriodFrames = kSilentRate / 50;
+    if (!m_ring || m_rate != kSilentRate) {
+        m_ring = std::make_unique<AudioRing>(qsizetype(kSilentRate * kRingSeconds));
+        m_tail = FadeTail(qsizetype(kSilentRate * kTailSeconds));
+    }
+    m_rate = kSilentRate;
+    m_silentBuffer.assign(size_t(kPeriodFrames) * 2, 0.0f);
+    m_silentTimer = new QTimer(this);
+    m_silentTimer->setTimerType(Qt::PreciseTimer);
+    m_silentTimer->setInterval(20);
+    connect(m_silentTimer, &QTimer::timeout, this, [this] {
+        consume(QSpan<float>(m_silentBuffer.data(), qsizetype(m_silentBuffer.size())));
+    });
+    m_silentTimer->start();
+    log::warn(lcMedia, "audio.silent_output", {{"rate", kSilentRate}});
+    return true;
+}
+
 void AudioOutput::close()
 {
+    if (m_silentTimer) {
+        m_silentTimer->stop();
+        m_silentTimer->deleteLater();
+        m_silentTimer = nullptr;
+        m_tail.clear();
+        m_fading.store(false, std::memory_order_relaxed);
+    }
     if (!m_sink)
         return;
     m_sink->stop();
