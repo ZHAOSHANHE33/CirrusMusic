@@ -7,10 +7,15 @@
 
 #include "application/backend/backend_facade.h"
 #include "application/playback/listening_session.h"
+#include "domain/playback/local_files.h"
 #include "infrastructure/cache/cached_music_query_service.h"
+#include "infrastructure/media/audio_file_tags.h"
 #include "infrastructure/runtime/backend_runtime.h"
 #include "infrastructure/storage/listening_state_service.h"
 
+#include <QFile>
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
 #include <QTimer>
@@ -1510,8 +1515,106 @@ BackendLyrics::BackendLyrics(runtime::BackendRuntime& runtime, QObject* parent)
 
 BackendLyrics::~BackendLyrics() = default;
 
+namespace
+{
+// A .lrc beside the file, else the lyrics tagged in it. Line timing only: a sidecar may
+// carry word timing (A2 extensions), but none is guessed — the page reads the lines.
+std::optional<SongLyrics> localLyrics(const QString& key)
+{
+    const auto file = domain::LocalFiles::find(key);
+    if (!file)
+        return std::nullopt;
+    const QString path = file->toLocalFile();
+    const QFileInfo info(path);
+    QString text;
+    QFile sidecar(info.absolutePath() + u'/' + info.completeBaseName() + QStringLiteral(".lrc"));
+    if (sidecar.open(QIODevice::ReadOnly))
+        text = QString::fromUtf8(sidecar.readAll());
+    const bool fromSidecar = !text.trimmed().isEmpty();
+    if (!fromSidecar)
+        text = media::readLocalAudioFacts(path).lyrics;
+    if (text.trimmed().isEmpty())
+        return std::nullopt;
+
+    static const QRegularExpression stamp(
+        QStringLiteral(R"(\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\])"));
+    qint64 offsetMs = 0;
+    QList<QPair<qint64, QString>> marks;
+    for (const QString& raw : text.split(u'\n')) {
+        const QString line = raw.trimmed();
+        if (line.isEmpty())
+            continue;
+        if (line.startsWith(QStringLiteral("[offset:"), Qt::CaseInsensitive)) {
+            const QString value = line.mid(8).chopped(1).trimmed();
+            bool ok = false;
+            if (const qint64 parsed = value.toLongLong(&ok); ok)
+                offsetMs = parsed;
+            continue;
+        }
+        QList<qint64> times;
+        int pos = 0;
+        auto matches = stamp.globalMatch(line);
+        while (matches.hasNext()) {
+            const auto match = matches.next();
+            if (match.capturedStart() != pos) // stamps lead the line, in order
+                break;
+            const qint64 minutes = match.captured(1).toLongLong();
+            const qint64 seconds = match.captured(2).toLongLong();
+            const QString fraction = match.captured(3);
+            const qint64 fractionMs =
+                fraction.isEmpty()
+                    ? 0
+                    : fraction.toLongLong() * (fraction.size() == 1   ? 100
+                                               : fraction.size() == 2 ? 10
+                                                                      : 1);
+            times.append(((minutes * 60) + seconds) * 1000 + fractionMs);
+            pos = int(match.capturedEnd());
+        }
+        if (times.isEmpty())
+            continue;
+        const QString body = line.mid(pos).trimmed();
+        for (const qint64 at : std::as_const(times))
+            marks.append({at, body});
+    }
+    if (marks.isEmpty())
+        return std::nullopt;
+    std::stable_sort(marks.begin(), marks.end(),
+                     [](const QPair<qint64, QString>& a, const QPair<qint64, QString>& b) {
+                         return a.first < b.first;
+                     });
+
+    LyricTrack track;
+    track.timing = LyricTrack::Lines;
+    track.offsetMs = offsetMs;
+    for (qsizetype i = 0; i < marks.size(); ++i) {
+        LyricLine line;
+        line.startMs = marks.at(i).first;
+        line.endMs = i + 1 < marks.size() ? marks.at(i + 1).first : -1;
+        line.text = marks.at(i).second;
+        track.lines.append(line);
+    }
+    SongLyrics lyrics;
+    lyrics.original.standard = track;
+    log::info(lcUi, "lyrics.local",
+              {{"key", key},
+               {"lines", track.lines.size()},
+               {"offset_ms", offsetMs},
+               {"from", fromSidecar ? "sidecar" : "tag"}});
+    return lyrics;
+}
+} // namespace
+
 Request BackendLyrics::lyrics(const QString& songKey, Reply<SongLyrics> reply)
 {
+    if (domain::LocalFiles::isLocal(songKey)) {
+        // A file of the user's own: the .lrc beside it, else the lyrics tagged inside it.
+        // Nothing is looked up online (settings › 本地音乐).
+        if (auto own = localLyrics(songKey))
+            return replyLater(this, std::move(reply), Outcome<SongLyrics>{*own});
+        SongLyrics none;
+        none.noLyric = true; // the file simply has none: the page says so, nothing is asked
+        return replyLater(this, std::move(reply), Outcome<SongLyrics>{none});
+    }
     if (!domain::validMusicId(songKey))
         return replyLater(
             this, std::move(reply),

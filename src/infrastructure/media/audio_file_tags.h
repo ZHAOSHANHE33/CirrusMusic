@@ -17,6 +17,7 @@ struct LocalAudioFacts {
     QString title, artist, album;
     std::optional<qint64> durationMs;
     QByteArray cover; // the embedded picture, still encoded (jpeg/png); empty when none
+    QString lyrics;   // unsynchronized lyrics tagged in the file (USLT/LYRICS); may be empty
 };
 LocalAudioFacts readLocalAudioFacts(const QString& path);
 } // namespace cirrus::media

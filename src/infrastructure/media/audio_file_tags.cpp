@@ -70,6 +70,11 @@ LocalAudioFacts readLocalAudioFacts(const QString& path)
     if (facts.artist.isEmpty())
         facts.artist = tag(format, "album_artist");
     facts.album = tag(format, "album");
+    // Line-timed lyrics are the usual .lrc sidecar (read by the caller); what is tagged in
+    // the file has no timing at all. Kept apart, never mixed.
+    facts.lyrics = tag(format, "lyrics");
+    if (facts.lyrics.isEmpty())
+        facts.lyrics = tag(format, "UNSYNCEDLYRICS");
     if (format->duration > 0)
         facts.durationMs = format->duration * 1000 / AV_TIME_BASE;
     // The cover rides in the file as a stream flagged as an attached picture (ID3 APIC,
