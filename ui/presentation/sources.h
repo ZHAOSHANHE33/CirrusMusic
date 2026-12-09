@@ -7,6 +7,7 @@
 #include "types.h"
 
 #include <QByteArray>
+#include <QUrl>
 
 #include <functional>
 #include <memory>

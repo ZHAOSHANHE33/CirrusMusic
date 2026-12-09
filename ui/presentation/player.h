@@ -4,6 +4,7 @@
 #include "song_item.h"
 
 #include <QObject>
+#include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
 Q_MOC_INCLUDE("song_list_model.h")
