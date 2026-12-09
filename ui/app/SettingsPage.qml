@@ -153,6 +153,7 @@ PageScaffold {
             PlaybackSettings {}
             LyricsSettings {}
             PlayerSettings {}
+            LocalMusicSettings {}
             AppearanceSettings {}
             WindowSettings {}
             ShareSettings {}

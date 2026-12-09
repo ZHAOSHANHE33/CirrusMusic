@@ -326,18 +326,19 @@ AppWindow {
         onChosen: action => action === 1 ? window.hideToTray() : Desktop.quit()
     }
 
-    // The whole window takes a drop, whichever page is showing. It only accepts audio
-    // files, and only claims the drag when there is one, so other drop targets keep
-    // working.
+    // The whole window takes a drop, whichever page is showing. Off unless 设置 › 本地音乐
+    // is on; it only claims audio files, so other drop targets keep working.
     DropArea {
         anchors.fill: parent
         onEntered: (drag) => {
-            if (window.localAudioUrls(drag.urls).length > 0)
-                drag.acceptProposedAction();
-            else
+            if (!App.settings.localMusic || window.localAudioUrls(drag.urls).length === 0)
                 drag.ignore();
+            else
+                drag.acceptProposedAction();
         }
         onDropped: (drop) => {
+            if (!App.settings.localMusic)
+                return;
             const files = window.localAudioUrls(drop.urls);
             if (files.length === 0)
                 return;

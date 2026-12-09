@@ -1,4 +1,5 @@
 #include "app.h"
+#include "app/file_associations.h"
 #include "app_link.h"
 #include "logging/log.h"
 #include "notice.h"
@@ -60,6 +61,12 @@ App::App(Sources sources)
     m_player->setLikedPlaylist(m_library->likedPlaylistKey());
     connect(m_library, &Library::likedPlaylistChanged, m_player,
             [this] { m_player->setLikedPlaylist(m_library->likedPlaylistKey()); });
+    // 本地音乐 › 设为默认播放器: the user's file associations follow the setting, also
+    // when it is switched while the app runs. Off (the default) removes only ours.
+    FileAssociations::apply(m_settings->localDefaultPlayer());
+    connect(m_settings, &AppSettings::localDefaultPlayerChanged, this, [this] {
+        FileAssociations::apply(m_settings->localDefaultPlayer());
+    });
 }
 
 void App::setStartupProblem(Startup problem)

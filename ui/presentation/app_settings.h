@@ -159,6 +159,13 @@ class AppSettings : public QObject
     CIRRUS_SETTING(int, playerFlowSpeed, setPlayerFlowSpeed, "player/flowSpeed", 1)
     // The cover tilts toward the pointer.
     CIRRUS_SETTING(bool, playerTilt, setPlayerTilt, "player/tilt", true)
+    // Local music (settings › 本地音乐): their own files, kept apart from the cloud
+    // library. Off by default, so a fresh install behaves exactly as before.
+    CIRRUS_SETTING(bool, localMusic, setLocalMusic, "local/enabled", false)
+    // Match a local file to a cloud song for its cover and lyrics (by title and artist).
+    CIRRUS_SETTING(bool, localMatchOnline, setLocalMatchOnline, "local/matchOnline", false)
+    // Open audio files with Cirrus (the current user's associations, not the machine's).
+    CIRRUS_SETTING(bool, localDefaultPlayer, setLocalDefaultPlayer, "local/defaultPlayer", false)
     // Lyrics on the player page (player.md §5, §9.2): size in px (16-96), the gap
     // between lines in tenths of the size, weight 100-900, 0 left / 1 centered /
     // 2 right, the current line 0 upper / 1 centered, romaji as ruby over Japanese,
