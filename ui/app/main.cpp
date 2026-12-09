@@ -29,6 +29,7 @@
 #include "taskbar_buttons.h"
 #endif
 #include "app_link.h"
+#include "player.h"
 #include "single_instance.h"
 #include "title_bar_mode.h"
 #include "update_check.h"
