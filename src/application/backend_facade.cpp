@@ -1,6 +1,7 @@
 #include "backend_facade.h"
 #include "comment_write_requests.h"
 #include "domain/playback/local_files.h"
+#include "logging/log.h"
 
 #include <QThread>
 #include <QTimer>
