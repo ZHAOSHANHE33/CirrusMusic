@@ -11,6 +11,18 @@ import Cirrus.Player
 AppWindow {
     id: window
 
+    // A file dropped anywhere in the window plays it (local music: no provider request,
+    // no lyrics). Only audio extensions; a folder or a document is ignored.
+    function localAudioUrls(urls) {
+        const extensions = ["mp3", "flac", "wav", "m4a", "aac", "ogg", "opus"];
+        return urls.filter(u => {
+            const path = u.toString().toLowerCase();
+            if (!path.startsWith("file://"))
+                return false;
+            return extensions.some(extension => path.endsWith("." + extension));
+        });
+    }
+
     // As the user left it (App.settings), within the screen.
     width: Math.max(minimumWidth, Math.min(App.settings.windowWidth, Screen.desktopAvailableWidth))
     height: Math.max(minimumHeight,
@@ -312,5 +324,25 @@ AppWindow {
     CloseDialog {
         id: closeDialog
         onChosen: action => action === 1 ? window.hideToTray() : Desktop.quit()
+    }
+
+    // The whole window takes a drop, whichever page is showing. It only accepts audio
+    // files, and only claims the drag when there is one, so other drop targets keep
+    // working.
+    DropArea {
+        anchors.fill: parent
+        onEntered: (drag) => {
+            if (window.localAudioUrls(drag.urls).length > 0)
+                drag.acceptProposedAction();
+            else
+                drag.ignore();
+        }
+        onDropped: (drop) => {
+            const files = window.localAudioUrls(drop.urls);
+            if (files.length === 0)
+                return;
+            App.player.playLocalFile(files[0]);
+            drop.acceptProposedAction();
+        }
     }
 }

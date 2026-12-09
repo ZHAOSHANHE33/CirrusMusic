@@ -1,4 +1,5 @@
 #include "playback_coordinator.h"
+#include "domain/playback/local_files.h"
 #include "logging/log.h"
 #include <QThread>
 #include <QTimer>
@@ -267,9 +268,15 @@ bool PlaybackCoordinator::start(LoadToken token, StreamQuery query, TransportInt
 {
     Q_ASSERT(QThread::currentThread() == thread());
     const auto session = m_session.snapshot();
+    // A file the session added (LocalFiles): no provider, no quality, and an id the
+    // provider's rules would refuse. Everything else must look like a provider song.
+    const auto localFile = LocalFiles::find(query.song.value);
+    const bool wellFormed = localFile.has_value() ||
+                            (validMusicId(query.song.value) &&
+                             !qualityName(query.quality).isEmpty());
     if ((intent != TransportIntent::Play && intent != TransportIntent::Pause) ||
         !m_session.accepts(token.session) || token.generation <= m_lastGeneration ||
-        !validMusicId(query.song.value) || qualityName(query.quality).isEmpty() ||
+        !wellFormed ||
         (session.phase != SessionPhase::Guest && session.phase != SessionPhase::Authenticated)) {
         log::warn(lcPlayback, "load.refused",
                   {{"token", token.generation},
@@ -297,6 +304,17 @@ bool PlaybackCoordinator::start(LoadToken token, StreamQuery query, TransportInt
     emit changed(m_snapshot);
     if (!current(token))
         return true;
+    if (localFile) {
+        // Nothing to resolve and nothing that can expire: the engine reads the file where
+        // it is (audio_engine.cpp, LocalFileSource).
+        MediaSource source;
+        source.url = *localFile;
+        m_snapshot.state = PlaybackState::Loading;
+        emit changed(m_snapshot);
+        if (current(token))
+            m_backend.load(std::move(source), token);
+        return true;
+    }
     m_deadline.start(75000);
     m_request = m_resolver.resolve(token.session, std::move(query));
     if (!m_request)

@@ -3,6 +3,8 @@
 #include "listening_history.h"
 #include "lyric_timeline.h"
 #include "playback_queue.h"
+
+#include <QUrl>
 #include <limits>
 #include <utility>
 
@@ -37,6 +39,9 @@ class ListeningSession final : public QObject
     // `origins`: where each song was picked from (one per song, or none), kept for local
     // statistics. `programs` (one per song, or none): the podcast program a song is the
     // track of; such an entry plays the track, has no lyrics and is recorded as the program.
+    // Plays a file of the user's own (dropped or picked): a queue of one, no provider
+    // request, no lyrics. The id is LocalFiles::idFor(path); nothing is stored.
+    bool playLocalFile(const QUrl& file);
     bool replaceQueue(const QList<domain::SongId>& songs, qsizetype startIndex = 0,
                       domain::AudioQuality quality = domain::AudioQuality::Standard,
                       const QList<domain::PlayOrigin>& origins = {},

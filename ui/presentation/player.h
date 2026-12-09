@@ -101,6 +101,8 @@ class Player : public QObject
 
     // `origin` (Playback.Origin), `originId` and `originName`: where the songs come from,
     // e.g. playSongs(keys, 0, Playback.FromAlbum, albumKey, albumTitle).
+    // Plays a file of the user's own (dropped or picked); the queue becomes that one.
+    Q_INVOKABLE void playLocalFile(const QUrl& file);
     Q_INVOKABLE void playSongs(const QStringList& keys, int index, int origin = 0,
                                const QString& originId = QString(),
                                const QString& originName = QString());

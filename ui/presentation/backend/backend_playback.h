@@ -62,6 +62,7 @@ class BackendPlayback : public QObject, public PlaybackSource
     // is shown, recorded and reported as the voice (docs/api/podcast-playback.md). Those
     // without a track are left out.
     void playVoices(const QStringList& keys, int index) override;
+    bool playLocalFile(const QUrl& file) override;
     [[nodiscard]] bool canPlayVoices() const override { return true; }
     void playPause() override;
     void next() override;

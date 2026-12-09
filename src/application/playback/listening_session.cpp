@@ -1,5 +1,6 @@
 #include "listening_session.h"
 #include "application/music/personal_fm_source.h"
+#include "domain/playback/local_files.h"
 #include "logging/log.h"
 #include "vocal_spans.h"
 #include <QPointer>
@@ -252,6 +253,16 @@ void ListeningSession::commit(PlaybackQueue candidate, TransportIntent intent, A
     if (revision == m_revision)
         refreshCursors();
     return;
+}
+bool ListeningSession::playLocalFile(const QUrl& file)
+{
+    if (!file.isLocalFile() || m_backend.state() != BackendState::Ready)
+        return false;
+    const QString path = file.toLocalFile();
+    LocalFiles::add(path);
+    const SongId id{LocalFiles::idFor(path)};
+    log::info(lcPlayback, "queue.local", {{"path", log::path(path)}});
+    return replaceQueue({id}, 0, AudioQuality::Standard);
 }
 bool ListeningSession::replaceQueue(const QList<SongId>& songs, qsizetype startIndex,
                                     AudioQuality quality, const QList<PlayOrigin>& origins,

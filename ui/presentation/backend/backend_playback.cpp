@@ -733,6 +733,11 @@ void BackendPlayback::playSongs(const QStringList& keys, int index, const PlayOr
     startQueue(keys, index, QList<PlayOrigin>(keys.size(), origin));
 }
 
+bool BackendPlayback::playLocalFile(const QUrl& file)
+{
+    return m_session && m_session->playLocalFile(file);
+}
+
 void BackendPlayback::playVoices(const QStringList& keys, int index)
 {
     startQueue(keys, index, {}, QList<bool>(keys.size(), true));

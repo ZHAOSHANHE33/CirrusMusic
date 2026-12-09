@@ -297,6 +297,13 @@ class PlaybackSource
     virtual void playSongs(const QStringList& keys, int index, const PlayOrigin& origin = {}) = 0;
     // The same for podcast voices, when canPlayVoices().
     virtual void playVoices(const QStringList& keys, int index) = 0;
+    // Plays a file of the user's own (dropped or picked) as a queue of one: no provider
+    // request, no lyrics. False where local music is not supported (the sample catalog).
+    virtual bool playLocalFile(const QUrl& file)
+    {
+        Q_UNUSED(file);
+        return false;
+    }
     [[nodiscard]] virtual bool canPlayVoices() const = 0;
     virtual void playPause() = 0;
     virtual void next() = 0;

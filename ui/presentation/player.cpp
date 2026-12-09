@@ -163,6 +163,12 @@ void Player::playSongs(const QStringList& keys, int index, int origin, const QSt
         m_source->playSongs(keys, index, PlayOrigin{origin, originId, originName});
 }
 
+void Player::playLocalFile(const QUrl& file)
+{
+    if (m_source && file.isLocalFile())
+        m_source->playLocalFile(file);
+}
+
 void Player::playNow(const QString& key, bool voice)
 {
     if (m_source && !key.isEmpty())

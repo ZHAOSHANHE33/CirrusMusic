@@ -1,4 +1,5 @@
 #include "playback_queue.h"
+#include "domain/playback/local_files.h"
 #include <QHash>
 #include <QRandomGenerator>
 #include <algorithm>
@@ -51,7 +52,8 @@ bool PlaybackQueue::replace(const QList<SongId>& songs, const QList<PlayOrigin>&
         if (!validQueueProgram(program))
             return false;
     for (const auto& song : songs)
-        if (!validMusicId(song.value))
+        // A local file the session added has an id of its own (LocalFiles).
+        if (!validMusicId(song.value) && !LocalFiles::isLocal(song.value))
             return false;
     for (const auto& origin : origins)
         if (!validPlayOrigin(origin))
@@ -70,7 +72,8 @@ bool PlaybackQueue::append(const QList<SongId>& songs, bool playNext, const Play
         !validPlayOrigin(origin) || (!programs.isEmpty() && programs.size() != songs.size()))
         return false;
     for (const auto& song : songs)
-        if (!validMusicId(song.value))
+        // A local file the session added has an id of its own (LocalFiles).
+        if (!validMusicId(song.value) && !LocalFiles::isLocal(song.value))
             return false;
     for (const auto& program : programs)
         if (!validQueueProgram(program))
