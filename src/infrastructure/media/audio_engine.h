@@ -2,6 +2,7 @@
 #include "application/playback/observed_playback.h"
 #include "application/ports/playback.h"
 #include "automix/transition.h"
+#include "byte_source.h"
 #include <QElapsedTimer>
 #include <QTimer>
 #include <memory>
