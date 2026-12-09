@@ -12,8 +12,11 @@
 #include "domain/music/podcast_types.h"
 #include "domain/music/together_types.h"
 #include "domain/playback/listening_report.h"
+#include "domain/playback/media_source.h"
 #include "domain/playback/playback_types.h"
 #include <QHash>
+#include <optional>
+#include <QUrl>
 
 #include <QSet>
 #include <memory>
@@ -151,6 +154,9 @@ struct PlaybackCommand {
     QList<domain::VocalSpan> vocals; // Vocals: the sung lines of the load `next` names
     domain::TransportIntent intent = domain::TransportIntent::Play;
     domain::LoadToken next; // Preload: the generation it plays under; empty song cancels
+    // A file of the user's own to play instead of resolving `query` (settings > 本地音乐):
+    // it carries its own bytes, and needs no provider, no session token and no quality.
+    std::optional<domain::MediaSource> localFile;
 };
 struct PlaybackDelivery {
     quint64 generation = 0;
@@ -288,6 +294,9 @@ class BackendFacade final : public QObject
     [[nodiscard]] quint64 requestTogether(domain::TogetherRequest request);
     void cancelTogether(quint64 id);
     [[nodiscard]] domain::PlaybackSnapshot playback() const { return m_playback; }
+    // Plays a file of the user's own: no provider request, no account needed. 0 when
+    // the backend is not up yet, the path is not local, or it is overloaded.
+    [[nodiscard]] quint64 playLocalFile(const QUrl& file);
     [[nodiscard]] quint64 playSong(domain::SongId song,
                                    domain::AudioQuality quality = domain::AudioQuality::Standard,
                                    domain::TransportIntent intent = domain::TransportIntent::Play);

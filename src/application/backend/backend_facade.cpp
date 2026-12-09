@@ -827,6 +827,37 @@ void BackendFacade::invalidatePlayback()
             emit playbackChanged(m_playback);
     });
 }
+quint64 BackendFacade::playLocalFile(const QUrl& file)
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+    // Nothing about this is a provider request: no token, no phase, no resolution and no
+    // quality. It only needs the backend to be up, because the engine and the audio output
+    // live behind it.
+    if (m_state != BackendState::Ready || !file.isLocalFile() || m_pending.size() >= 32)
+        return 0;
+    PlaybackCommand command;
+    command.action = PlaybackAction::Play;
+    command.localFile = domain::MediaSource{file};
+    command.intent = domain::TransportIntent::Play;
+    command.id = ++m_nextId;
+    command.generation = m_generation;
+    command.token = {m_snapshot.token, command.id};
+    m_pending.insert(command.id);
+    // Same bookkeeping as a Play in submitPlayback: it replaces whatever was playing and
+    // cancels a pending preload.
+    m_preloadGeneration = 0;
+    m_playbackGeneration = command.id;
+    m_playback = {};
+    m_playback.token = command.token;
+    m_playback.state = domain::PlaybackState::Resolving;
+    m_playback.intent = command.intent;
+    log::info(lcPlayback, "playback.local",
+              {{"command", command.id}, {"file", log::path(file.toLocalFile())}});
+    emit playbackRequested(command);
+    if (m_playback.token == command.token)
+        emit playbackChanged(m_playback);
+    return command.id;
+}
 quint64 BackendFacade::playSong(domain::SongId song, domain::AudioQuality quality,
                                 domain::TransportIntent intent)
 {
