@@ -1,5 +1,6 @@
 #include "audio_engine.h"
 #include "audio_decoder.h"
+#include "byte_source.h"
 #include "audio_output.h"
 #include "audio_store.h"
 #include "automix/analysis.h"
@@ -87,7 +88,7 @@ struct AudioEngine::Producer {
     // (docs/tasks/automix.md). Once it plays (`crossed`), its audio starts at output frame
     // `nextStartFrame` from its media time `nextBaseMs`, and it becomes the current track
     // at frame `boundary`: the owner takes it over when playback gets there.
-    std::shared_ptr<AudioStream> nextStream;
+    std::shared_ptr<ByteSource> nextStream;
     QString nextFormat;
     float nextGain = 1;        // its normalization gain
     bool nextPreview = false;  // a preview clip: never mixed
@@ -108,7 +109,7 @@ struct AudioEngine::Producer {
     std::atomic<bool> eof{false};
     AudioOutput* output = nullptr; // outlives the thread: the owner joins first
     int outRate = 0;
-    std::shared_ptr<AudioStream> stream;
+    std::shared_ptr<ByteSource> stream;
     QString format;
     bool preview = false; // the current track is a preview clip
     float trackGain = 1;  // and its normalization gain
@@ -132,7 +133,7 @@ struct AudioEngine::Producer {
   private:
     // The next track opened ahead, its transition planned, while the current one plays.
     struct Upcoming {
-        std::shared_ptr<AudioStream> stream;
+        std::shared_ptr<ByteSource> stream;
         std::unique_ptr<AudioDecoder> decoder;
         float gain = 1;
         bool preview = false;
@@ -199,7 +200,7 @@ void AudioEngine::Producer::prepare(AudioEngine* engine)
     }
     if (m_mixing || m_cur->decoderEnded())
         return;
-    std::shared_ptr<AudioStream> next;
+    std::shared_ptr<ByteSource> next;
     QString format;
     float gain;
     bool nextIsPreview, sameFile;
@@ -341,7 +342,7 @@ void AudioEngine::Producer::mixSome(std::vector<float>& out)
 
 bool AudioEngine::Producer::crossNext()
 {
-    std::shared_ptr<AudioStream> next;
+    std::shared_ptr<ByteSource> next;
     std::unique_ptr<AudioDecoder> opened;
     float gain;
     bool nextIsPreview;
@@ -390,7 +391,7 @@ bool AudioEngine::Producer::crossNext()
 
 bool AudioEngine::Producer::crossLate()
 {
-    std::shared_ptr<AudioStream> next;
+    std::shared_ptr<ByteSource> next;
     QString format;
     float gain;
     bool nextIsPreview;
@@ -635,10 +636,20 @@ void AudioEngine::load(MediaSource source, LoadToken token)
                 {"gain_db", m_source.gainDb ? QString::number(*m_source.gainDb, 'f', 1)
                                             : QStringLiteral("-")}});
     PlaybackError error{};
-    m_stream = m_store.open(m_source, &error);
-    if (!m_stream) {
-        fail(token, error);
-        return;
+    if (m_source.url.isLocalFile()) {
+        // A file of the user's own (dropped or picked): read it where it is. The cache
+        // admits provider CDN URLs only, and there is nothing to download or keep.
+        m_stream = LocalFileSource::open(m_source.url.toLocalFile());
+        if (!m_stream) {
+            fail(token, PlaybackError::UnsupportedFormat);
+            return;
+        }
+    } else {
+        m_stream = m_store.open(m_source, &error);
+        if (!m_stream) {
+            fail(token, error);
+            return;
+        }
     }
     if (!m_output->isOpen() && !m_output->open()) {
         fail(token, PlaybackError::NoOutput);
@@ -1026,7 +1037,7 @@ void AudioEngine::advance(qint64 durationMs, quint64 startFrame, qint64 baseMs)
 
 void AudioEngine::refresh(LoadToken token, MediaSource source)
 {
-    std::shared_ptr<AudioStream> stream;
+    std::shared_ptr<ByteSource> stream;
     if (m_active && token == m_token)
         stream = m_stream;
     else if (m_active && m_next && token == m_next->token) {
@@ -1043,10 +1054,10 @@ void AudioEngine::urlNeeded(quint64 stream)
     if (!m_active)
         return;
     log::info(lcMedia, "engine.source_expired",
-              {{"dl", stream}, {"next", !(m_stream && m_stream->id() == stream)}});
-    if (m_stream && m_stream->id() == stream)
+              {{"dl", stream}, {"next", !(m_stream && m_stream->downloadId() == stream)}});
+    if (m_stream && m_stream->downloadId() == stream)
         send({m_token, Kind::SourceExpired});
-    else if (m_next && m_next->stream && m_next->stream->id() == stream)
+    else if (m_next && m_next->stream && m_next->stream->downloadId() == stream)
         emit event({m_next->token, Kind::SourceExpired});
 }
 

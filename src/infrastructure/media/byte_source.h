@@ -20,6 +20,14 @@ class ByteSource
     virtual qint64 read(qint64 position, char* out, qint64 maximum) = 0;
     // Why reads fail for good; nullopt while they work (or were only interrupted).
     [[nodiscard]] virtual std::optional<domain::PlaybackError> failure() const = 0;
+    // The whole file is there (a local file always is; a download may not be yet).
+    [[nodiscard]] virtual bool complete() const { return true; }
+    // A source being downloaded answers these; a local file has nothing to wake or cancel.
+    virtual void interrupt() {}
+    virtual void clearInterrupt() {}
+    virtual void cancel() {}
+    // The download this source belongs to (AudioStore::refresh), 0 for a local file.
+    [[nodiscard]] virtual quint64 downloadId() const { return 0; }
 };
 
 // A whole file on disk, read on the caller's thread. Not for played sources: those go

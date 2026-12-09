@@ -49,15 +49,16 @@ class AudioStream final : public ByteSource
     [[nodiscard]] qint64 size() const override;
     // The download's id (AudioStore::urlNeeded, refresh()).
     [[nodiscard]] quint64 id() const { return m_id; }
+    [[nodiscard]] quint64 downloadId() const override { return m_id; }
     // Up to `maximum` bytes at `position`: > 0 read, 0 at the end, -1 failed or canceled.
     qint64 read(qint64 position, char* out, qint64 maximum) override;
     // Wakes a blocked read (it returns -1); later reads fail too.
-    void cancel();
+    void cancel() override;
     // The read that is waiting, or the next one that has to wait, returns -1; reads after
     // that work again. Sticky so it can't slip past a read that hasn't started yet.
-    void interrupt();
-    void clearInterrupt();
-    [[nodiscard]] bool complete() const;
+    void interrupt() override;
+    void clearInterrupt() override;
+    [[nodiscard]] bool complete() const override;
     [[nodiscard]] std::optional<domain::PlaybackError> failure() const override;
 
   private:

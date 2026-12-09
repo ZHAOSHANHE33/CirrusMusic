@@ -48,7 +48,7 @@ class AudioEngine : public application::IPlaybackBackend
     struct Next {
         domain::MediaSource source;
         domain::LoadToken token;
-        std::shared_ptr<AudioStream> stream; // opened shortly before it is needed
+        std::shared_ptr<ByteSource> stream; // opened shortly before it is needed
         // Its analysis, of its start at first (docs/tasks/automix.md §4.1), read through
         // a handle of its own.
         std::shared_ptr<const automix::Analysis> analysis;
@@ -96,7 +96,9 @@ class AudioEngine : public application::IPlaybackBackend
     bool m_curLookedUp = false;                          // for a kept one
     std::vector<automix::Span> m_vocals;                 // the current track's sung lines
     std::shared_ptr<Producer> m_producer;
-    std::shared_ptr<AudioStream> m_stream;
+    // The current track's bytes: the streaming cache, or a local file read directly
+    // (docs: a played file that is not a provider stream).
+    std::shared_ptr<ByteSource> m_stream;
     domain::MediaSource m_source;
     domain::LoadToken m_token;
     std::optional<Next> m_next;
