@@ -162,8 +162,6 @@ class AppSettings : public QObject
     // Local music (settings › 本地音乐): their own files, kept apart from the cloud
     // library. Off by default, so a fresh install behaves exactly as before.
     CIRRUS_SETTING(bool, localMusic, setLocalMusic, "local/enabled", false)
-    // Match a local file to a cloud song for its cover and lyrics (by title and artist).
-    CIRRUS_SETTING(bool, localMatchOnline, setLocalMatchOnline, "local/matchOnline", false)
     // Open audio files with Cirrus (the current user's associations, not the machine's).
     CIRRUS_SETTING(bool, localDefaultPlayer, setLocalDefaultPlayer, "local/defaultPlayer", false)
     // Lyrics on the player page (player.md §5, §9.2): size in px (16-96), the gap
