@@ -322,6 +322,26 @@ bool PlaybackCoordinator::start(LoadToken token, StreamQuery query, TransportInt
         fail({PlaybackError::Unavailable});
     return true;
 }
+bool PlaybackCoordinator::startLocal(LoadToken token, MediaSource source)
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+    // No provider and no session: a local file plays whether or not anyone signed in. Only
+    // a stale generation (a newer command already took over) turns it away.
+    if (token.generation <= m_lastGeneration)
+        return false;
+    m_lastGeneration = token.generation;
+    m_loadClock.start();
+    log::info(lcPlayback, "load.local",
+              {{"token", token.generation}, {"file", log::path(source.url.toLocalFile())}});
+    m_snapshot = {};
+    retire();
+    m_snapshot.token = token;
+    m_snapshot.state = PlaybackState::Loading;
+    m_snapshot.intent = TransportIntent::Play;
+    emit changed(m_snapshot);
+    m_backend.load(std::move(source), token);
+    return true;
+}
 void PlaybackCoordinator::fail(PlaybackFailure failure)
 {
     const bool expected =

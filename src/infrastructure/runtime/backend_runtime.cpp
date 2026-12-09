@@ -339,7 +339,9 @@ class BackendWorker final : public QObject
                 m_playbackParentGeneration = command.generation;
                 m_preloadToken = {};
                 m_advancedFrom = {};
-                if (command.action == PlaybackAction::Play)
+                if (command.action == PlaybackAction::Play && command.localFile)
+                    accepted = m_playback->startLocal(command.token, *command.localFile);
+                else if (command.action == PlaybackAction::Play)
                     accepted = m_playback->start(command.token, command.query, command.intent);
                 else
                     m_playback->stop(command.token);

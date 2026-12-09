@@ -829,6 +829,32 @@ void BackendFacade::invalidatePlayback()
             emit playbackChanged(m_playback);
     });
 }
+quint64 BackendFacade::playLocalFile(const QUrl& file)
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+    // Nothing about this is a provider request: no token, no phase, no resolution. It only
+    // needs the backend to be up (the engine and the output live behind it).
+    if (m_state != BackendState::Ready || !file.isLocalFile() || m_pending.size() >= 32)
+        return 0;
+    PlaybackCommand command;
+    command.action = PlaybackAction::Play;
+    command.localFile = domain::MediaSource{file};
+    command.intent = domain::TransportIntent::Play;
+    command.id = ++m_nextId;
+    command.generation = m_generation;
+    m_pending.insert(command.id);
+    m_playbackGeneration = command.id;
+    m_playback = {};
+    m_playback.token = {m_snapshot.token, m_playbackGeneration};
+    m_playback.state = domain::PlaybackState::Resolving;
+    command.token = {m_snapshot.token, m_playbackGeneration};
+    log::info(lcPlayback, "playback.local",
+              {{"command", command.id}, {"file", log::path(file.toLocalFile())}});
+    emit playbackRequested(command);
+    if (m_playback.token == command.token)
+        emit playbackChanged(m_playback);
+    return command.id;
+}
 quint64 BackendFacade::playSong(domain::SongId song, domain::AudioQuality quality,
                                 domain::TransportIntent intent)
 {

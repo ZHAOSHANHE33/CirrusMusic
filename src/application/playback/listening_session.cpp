@@ -262,7 +262,18 @@ bool ListeningSession::playLocalFile(const QUrl& file)
     LocalFiles::add(path);
     const SongId id{LocalFiles::idFor(path)};
     log::info(lcPlayback, "queue.local", {{"path", log::path(path)}});
-    return replaceQueue({id}, 0, AudioQuality::Standard);
+    // The queue still shows it, but the play command goes through the backend's local path:
+    // the provider's playSong() needs an account, and a file on disk does not.
+    auto candidate = m_queue;
+    if (!candidate.replace({id}, {}, {}) ||
+        !candidate.select(candidate.snapshot().entries.first().id))
+        return false;
+    const quint64 command = m_backend.playLocalFile(file);
+    if (command == 0)
+        return false;
+    commit(std::move(candidate), TransportIntent::Play, AudioQuality::Standard, false, false,
+           m_backend.snapshot(), ++m_revision);
+    return true;
 }
 bool ListeningSession::replaceQueue(const QList<SongId>& songs, qsizetype startIndex,
                                     AudioQuality quality, const QList<PlayOrigin>& origins,
