@@ -77,6 +77,10 @@ void Player::update()
         known += m_snapshot.voices;
         m_queueDetails->clear();
         m_queue->reset(m_snapshot.queue, known);
+        // A file of the user's own arrives without details from anywhere, and no page asks
+        // for them: the queue is the only source there is (settings › 本地音乐).
+        if (!detailed && !current.key.isEmpty() && m_snapshot.queueIndex >= 0)
+            m_queueDetails->ensureLoaded(m_snapshot.queueIndex, m_snapshot.queueIndex);
     } else if (detailed && !m_queue->songAt(m_snapshot.queueIndex)) {
         m_queue->fill({current.key}, {current});
     }

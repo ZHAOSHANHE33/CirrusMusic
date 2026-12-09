@@ -2,12 +2,16 @@
 
 #include "cache_queue.h"
 
+#include "domain/playback/local_files.h"
 #include "infrastructure/cache/resource_cache_service.h"
+#include "infrastructure/media/audio_file_tags.h"
 #include "infrastructure/runtime/backend_runtime.h"
 #include "logging/log.h"
 
 #include <QElapsedTimer>
 #include <QPointer>
+#include <QGuiApplication>
+#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 
@@ -96,6 +100,29 @@ BackendImages::~BackendImages() = default;
 
 Request BackendImages::image(const QString& key, int size, Reply<QByteArray> reply)
 {
+    if (key.startsWith(QStringLiteral("local:"))) {
+        // The cover of a file of the user's own: it is inside the file already, so there is
+        // no address to fetch and nothing worth keeping in the cache (backend_catalog.cpp
+        // made this key). Read off the event loop; the picture is small.
+        auto alive = std::make_shared<bool>(true);
+        QThreadPool::globalInstance()->start(
+            [alive, key, reply = std::move(reply)]() mutable {
+                QByteArray bytes;
+                if (const auto file = domain::LocalFiles::find(key))
+                    bytes = media::readLocalAudioFacts(file->toLocalFile()).cover;
+                QMetaObject::invokeMethod(
+                    qApp,
+                    [alive, reply = std::move(reply), bytes]() {
+                        if (!*alive)
+                            return;
+                        // None inside: the same as a cover that cannot be had.
+                        reply(bytes.isEmpty() ? Outcome<QByteArray>{}
+                                              : Outcome<QByteArray>{bytes});
+                    },
+                    Qt::QueuedConnection);
+            });
+        return Request([alive]() { *alive = false; });
+    }
     if (!key.startsWith(QStringLiteral("http://")) && !key.startsWith(QStringLiteral("https://"))) {
         if (m_fallback)
             return m_fallback->image(key, size, std::move(reply));

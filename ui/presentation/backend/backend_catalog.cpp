@@ -5,13 +5,16 @@
 
 #include "application/backend/backend_facade.h"
 #include "domain/music/discovery_browse_types.h"
+#include "domain/playback/local_files.h"
 #include "domain/music/discovery_types.h"
 #include "domain/music/introduction_types.h"
 #include "domain/music/recommendation_history_types.h"
 #include "domain/music/song_wiki_text_types.h"
+#include "infrastructure/media/audio_file_tags.h"
 #include "infrastructure/runtime/backend_runtime.h"
 
 #include <QDateTime>
+#include <QFileInfo>
 #include <QHash>
 #include <QPointer>
 #include <QSet>
@@ -335,24 +338,54 @@ Request BackendCatalog::playlist(const QString& key, Reply<PlaylistPage> reply)
         });
 }
 
+// A file of the user's own (settings › 本地音乐) has no provider record: what it says about
+// itself is all there is. Read where it is, on the caller's thread — one open per row, and
+// the queue only ever holds the files just played.
+std::optional<SongInfo> localSongInfo(const QString& key)
+{
+    const auto file = domain::LocalFiles::find(key);
+    if (!file)
+        return std::nullopt;
+    const QString path = file->toLocalFile();
+    const media::LocalAudioFacts facts = media::readLocalAudioFacts(path);
+    SongInfo song;
+    song.key = key;
+    // A file with no title tag is known by its name: better than an empty row.
+    song.title = facts.title.isEmpty() ? QFileInfo(path).completeBaseName() : facts.title;
+    if (!facts.artist.isEmpty())
+        song.artists.append(ArtistRef{QString(), facts.artist});
+    song.albumTitle = facts.album;
+    if (facts.durationMs)
+        song.durationMs = *facts.durationMs;
+    if (!facts.cover.isEmpty())
+        song.coverKey = key; // backend_images.cpp serves it out of the file itself
+    return song;
+}
+
 Request BackendCatalog::songDetails(const QStringList& keys, Reply<QList<SongInfo>> reply)
 {
+    QList<SongInfo> local;
     QList<domain::SongId> ids;
     QStringList seen;
     for (const QString& key : keys.mid(0, kSongDetailsBatch)) {
+        if (domain::LocalFiles::isLocal(key)) {
+            if (auto info = localSongInfo(key))
+                local.append(*info);
+            continue;
+        }
         if (domain::validMusicId(key) && !seen.contains(key)) {
             seen.append(key);
             ids.append(domain::SongId{key});
         }
     }
     if (ids.isEmpty())
-        return replyLater(this, std::move(reply), Outcome<QList<SongInfo>>{QList<SongInfo>{}});
+        return replyLater(this, std::move(reply), Outcome<QList<SongInfo>>{local});
     return read<domain::SongDetails>(
         m_requests, [ids](BackendFacade& facade) { return facade.songDetails(ids); },
         std::move(reply),
-        [ids](const domain::SongDetails& details) {
-            QList<SongInfo> songs;
-            songs.reserve(details.songs.size());
+        [ids, local](const domain::SongDetails& details) {
+            QList<SongInfo> songs = local;
+            songs.reserve(local.size() + details.songs.size());
             QSet<QString> found;
             for (const auto& song : details.songs) {
                 songs.append(songOf(song)); // missing ones are left out (the interface)

@@ -49,4 +49,41 @@ void readAudioFileTags(const QString& path, domain::CloudFileFacts& facts)
         facts.bitrate = facts.size * 8 * AV_TIME_BASE / format->duration;
     avformat_close_input(&format);
 }
+
+LocalAudioFacts readLocalAudioFacts(const QString& path)
+{
+    LocalAudioFacts facts;
+    AVFormatContext* format = avformat_alloc_context();
+    if (!format)
+        return facts;
+    format->format_whitelist = av_strdup("mp3,flac,ogg,mov,mp4,m4a,wav,ape,asf,aac,matroska,webm");
+    AVDictionary* options = nullptr;
+    av_dict_set(&options, "protocol_whitelist", "file", 0);
+    const QByteArray file = path.toUtf8();
+    if (avformat_open_input(&format, file.constData(), nullptr, &options) < 0) { // frees it
+        av_dict_free(&options);
+        return facts;
+    }
+    av_dict_free(&options);
+    facts.title = tag(format, "title");
+    facts.artist = tag(format, "artist");
+    if (facts.artist.isEmpty())
+        facts.artist = tag(format, "album_artist");
+    facts.album = tag(format, "album");
+    if (format->duration > 0)
+        facts.durationMs = format->duration * 1000 / AV_TIME_BASE;
+    // The cover rides in the file as a stream flagged as an attached picture (ID3 APIC,
+    // FLAC PICTURE, MP4 covr); its bytes are the image, still encoded.
+    for (unsigned i = 0; i < format->nb_streams; ++i) {
+        const AVStream* stream = format->streams[i];
+        if ((stream->disposition & AV_DISPOSITION_ATTACHED_PIC) == 0 ||
+            stream->attached_pic.size <= 0)
+            continue;
+        facts.cover = QByteArray(reinterpret_cast<const char*>(stream->attached_pic.data),
+                                 stream->attached_pic.size);
+        break;
+    }
+    avformat_close_input(&format);
+    return facts;
+}
 } // namespace cirrus::media

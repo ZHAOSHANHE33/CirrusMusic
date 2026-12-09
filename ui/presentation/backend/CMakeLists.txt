@@ -39,7 +39,10 @@ target_compile_features(cirrus_presentation_backend PUBLIC cxx_std_20)
 target_include_directories(cirrus_presentation_backend PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(cirrus_presentation_backend
     PUBLIC cirrus_presentation
-    PRIVATE cirrus_backend cirrus_resource_cache qrcodegen Qt6::Core Qt6::Gui)
+    # cirrus_media: the tags and the cover inside a file of the user's own
+    # (settings > 本地音乐, backend_catalog.cpp / backend_images.cpp).
+    PRIVATE cirrus_backend cirrus_resource_cache cirrus_media qrcodegen
+            Qt6::Core Qt6::Gui)
 # The local now-playing interface (now_playing_export.h) exists on Linux only.
 if(TARGET cirrus_observation_linux_service)
     target_link_libraries(cirrus_presentation_backend PRIVATE cirrus_observation_linux_service)
