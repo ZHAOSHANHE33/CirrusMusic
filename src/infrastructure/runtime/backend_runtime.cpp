@@ -331,8 +331,10 @@ class BackendWorker final : public QObject
 
     void playback(PlaybackCommand command)
     {
-        bool accepted = m_ready && !m_closing && m_playback && command.generation == m_generation &&
-                        m_session->accepts(command.token.session);
+        // A local file needs no session: there is nothing to resolve and nothing to expire.
+        bool accepted = m_ready && !m_closing && m_playback &&
+                        command.generation == m_generation &&
+                        (command.localFile || m_session->accepts(command.token.session));
         if (accepted) {
             if (command.action == PlaybackAction::Play || command.action == PlaybackAction::Stop) {
                 m_playbackToken = command.token;
