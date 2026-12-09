@@ -906,7 +906,9 @@ quint64 BackendFacade::submitPlayback(PlaybackCommand command)
     // needs no account either - a valid session token and a guest/signed-in phase exist for
     // the provider, and a local file has to play before anyone signs in.
     const bool localSong = domain::LocalFiles::isLocal(command.query.song.value);
-    if (m_state != BackendState::Ready || m_pending.size() >= 32 ||
+    // A local file also skips the queue-length cap: the first seconds after start are the
+    // backend's busiest (the home page's requests), and dropping a file then must work.
+    if (m_state != BackendState::Ready || (!localSong && m_pending.size() >= 32) ||
         (!localSong &&
          (!m_snapshot.token.isValid() ||
           (m_snapshot.phase != domain::SessionPhase::Guest &&

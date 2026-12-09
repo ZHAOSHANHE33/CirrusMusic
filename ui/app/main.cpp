@@ -295,8 +295,10 @@ int main(int argc, char* argv[])
     engine.addImageProvider(QStringLiteral("qr"), presentation->makeQrProvider());
     engine.setInitialProperties({{QStringLiteral("titleBar"), int(titleBar)}});
     engine.loadFromModule("CirrusMusic", "Main");
+    // Not at the very first turn: the backend is still starting (its session, the home
+    // page's requests) and would turn the play command away.
     if (!audioFile.isEmpty())
-        QTimer::singleShot(0, presentation, [presentation, audioFile] {
+        QTimer::singleShot(1500, presentation, [presentation, audioFile] {
             presentation->player()->playLocalFile(QUrl::fromLocalFile(audioFile));
         });
     // Links: the one this launch came with, once the window is up, and those later launches
