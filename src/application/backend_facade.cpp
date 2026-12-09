@@ -904,22 +904,42 @@ quint64 BackendFacade::submitPlayback(PlaybackCommand command)
     Q_ASSERT(QThread::currentThread() == thread());
     // A file the session added (LocalFiles): the provider's rules do not apply to it. It
     // needs no account either - a valid session token and a guest/signed-in phase exist for
-    // the provider, and a local file has to play before anyone signs in.
+    // the provider, and a local file has to play before anyone signs in. It also skips the
+    // queue-length cap: the first seconds after start are the backend's busiest.
     const bool localSong = domain::LocalFiles::isLocal(command.query.song.value);
-    // A local file also skips the queue-length cap: the first seconds after start are the
-    // backend's busiest (the home page's requests), and dropping a file then must work.
-    if (m_state != BackendState::Ready || (!localSong && m_pending.size() >= 32) ||
-        (!localSong &&
-         (!m_snapshot.token.isValid() ||
-          (m_snapshot.phase != domain::SessionPhase::Guest &&
-           m_snapshot.phase != domain::SessionPhase::Authenticated))))
+    const bool ready = m_state == BackendState::Ready;
+    const bool room = localSong || m_pending.size() < 32;
+    const bool session =
+        localSong || (m_snapshot.token.isValid() &&
+                      (m_snapshot.phase == domain::SessionPhase::Guest ||
+                       m_snapshot.phase == domain::SessionPhase::Authenticated));
+    if (!ready || !room || !session) {
+        // Which gate said no, with everything it looked at: a refusal with no reason in the
+        // log cost hours of guessing (2026-12-10).
+        log::warn(lcPlayback, "playback.command_refused",
+                  {{"local", localSong},
+                   {"ready", ready},
+                   {"state", int(m_state)},
+                   {"room", room},
+                   {"pending", m_pending.size()},
+                   {"session", session},
+                   {"token", m_snapshot.token.isValid()},
+                   {"phase", int(m_snapshot.phase)}});
         return 0;
+    }
     if (command.action == PlaybackAction::Play &&
         ((!localSong && !domain::validMusicId(command.query.song.value)) ||
          (!localSong && domain::qualityName(command.query.quality).isEmpty()) ||
          (command.intent != domain::TransportIntent::Play &&
-          command.intent != domain::TransportIntent::Pause)))
+          command.intent != domain::TransportIntent::Pause))) {
+        log::warn(lcPlayback, "playback.command_refused",
+                  {{"local", localSong},
+                   {"song", command.query.song.value},
+                   {"valid_id", domain::validMusicId(command.query.song.value)},
+                   {"quality", domain::qualityName(command.query.quality)},
+                   {"intent", int(command.intent)}});
         return 0;
+    }
     // A local file is not preloaded: there is nothing to resolve, and the coordinator has
     // no next source for it.
     if (command.action == PlaybackAction::Preload &&
