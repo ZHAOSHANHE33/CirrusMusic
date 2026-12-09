@@ -36,6 +36,8 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QStringList>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QRandomGenerator>
@@ -176,9 +178,20 @@ int main(int argc, char* argv[])
                                  QStringLiteral("[link]"));
     parser.process(app);
     QString link;
-    for (const QString& argument : parser.positionalArguments())
+    QString audioFile;
+    // 本地音乐: "Cirrus.exe song.mp3" plays it (the file association passes the path the
+    // same way). Anything else that is not a link is ignored, as before.
+    for (const QString& argument : parser.positionalArguments()) {
         if (cirrus::ui::applink::plausible(argument))
             link = argument;
+        else if (const QFileInfo file(argument); file.isFile() &&
+                 QStringList{QStringLiteral("mp3"), QStringLiteral("flac"),
+                             QStringLiteral("wav"), QStringLiteral("m4a"),
+                             QStringLiteral("aac"), QStringLiteral("ogg"),
+                             QStringLiteral("opus")}
+                     .contains(file.suffix().toLower()))
+            audioFile = file.absoluteFilePath();
+    }
     if (parser.value(logLevel) == u"debug")
         cirrus::log::setVerbose(true);
 
@@ -280,6 +293,10 @@ int main(int argc, char* argv[])
     engine.addImageProvider(QStringLiteral("qr"), presentation->makeQrProvider());
     engine.setInitialProperties({{QStringLiteral("titleBar"), int(titleBar)}});
     engine.loadFromModule("CirrusMusic", "Main");
+    if (!audioFile.isEmpty())
+        QTimer::singleShot(0, presentation, [presentation, audioFile] {
+            presentation->player()->playLocalFile(QUrl::fromLocalFile(audioFile));
+        });
     // Links: the one this launch came with, once the window is up, and those later launches
     // pass on.
     QObject::connect(&instance, &cirrus::ui::SingleInstance::linkRequested, presentation,
