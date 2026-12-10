@@ -10,6 +10,7 @@
 #include "automix/transition.h"
 #include "logging/log.h"
 #include "loudness.h"
+#include <QMediaDevices>
 #include <QThread>
 #include <algorithm>
 #include <atomic>
@@ -652,6 +653,10 @@ void AudioEngine::load(MediaSource source, LoadToken token)
         }
     }
     if (!m_output->isOpen() && !m_output->open()) {
+        // Usually the machine offers none at all (no jack, a virtual machine, HDMI to a
+        // display without speakers): worth saying next to the error.
+        log::warn(lcMedia, "engine.load_no_output",
+                  {{"outputs", int(QMediaDevices::audioOutputs().size())}});
         fail(token, PlaybackError::NoOutput);
         return;
     }

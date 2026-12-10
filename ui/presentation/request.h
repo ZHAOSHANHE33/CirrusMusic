@@ -17,7 +17,20 @@ QML_NAMED_ELEMENT(Failure)
 
 // Rejected: provider rejection, invalid response or protocol failure.
 // Invalid: a malformed request, i.e. a bug on our side.
-enum Kind { Network, Timeout, Busy, RateLimited, SignedOut, Rejected, Invalid, Unknown };
+// Output: there is no audio output device to play through (nothing to retry).
+// Format: the audio cannot be decoded — unsupported container or a damaged file.
+enum Kind {
+    Network,
+    Timeout,
+    Busy,
+    RateLimited,
+    SignedOut,
+    Rejected,
+    Invalid,
+    Unknown,
+    Output,
+    Format
+};
 Q_ENUM_NS(Kind)
 } // namespace cirrus::ui::failure
 

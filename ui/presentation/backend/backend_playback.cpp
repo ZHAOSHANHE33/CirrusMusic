@@ -147,13 +147,16 @@ failure::Kind kindOf(domain::PlaybackError error)
     case PlaybackError::InvalidResponse:
     case PlaybackError::UnsafeSource:
     case PlaybackError::TooLarge:
+        return failure::Rejected;
+    // Not the provider's answer but the file's: said apart so the page can say which.
     case PlaybackError::UnsupportedFormat:
     case PlaybackError::Decode:
-        return failure::Rejected;
+        return failure::Format;
+    case PlaybackError::NoOutput:
+        return failure::Output;
     case PlaybackError::StaleContext:
     case PlaybackError::Canceled:
     case PlaybackError::Storage:
-    case PlaybackError::NoOutput:
         break;
     }
     return failure::Unknown;

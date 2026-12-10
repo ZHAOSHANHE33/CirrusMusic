@@ -155,6 +155,10 @@ QString Player::failureMessage() const
         return tr("登录后才能播放");
     case failure::Rejected:
         return tr("这首歌暂时无法播放");
+    case failure::Output:
+        return tr("没有找到音频输出设备，请检查耳机、音箱或系统声音设置");
+    case failure::Format:
+        return tr("这段音频解不开，格式可能不支持或文件已损坏");
     default:
         return tr("播放失败");
     }
