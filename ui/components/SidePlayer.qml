@@ -63,7 +63,13 @@ Rectangle {
         playButton.forceActiveFocus(Qt.OtherFocusReason);
     }
 
-    color: tones.background
+    // 凝光 (COUI): the pane is a glass sheet in the cover's colors, with a white rim.
+    color: Theme.coui
+           ? Qt.alpha(Theme.mix(tones.background, ColorScope.scheme.primary, 0.08),
+                      Theme.dark ? 0.80 : 0.84)
+           : tones.background
+    border.width: Theme.coui ? 1 : 0
+    border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.6)
     radius: Theme.shape.extraLarge
     topRightRadius: edgeRadius
     bottomRightRadius: edgeRadius

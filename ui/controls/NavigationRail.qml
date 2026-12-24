@@ -95,7 +95,10 @@ Rectangle {
     readonly property real floating: modal ? progress : 0
 
     implicitWidth: Theme.motion.lerp(collapsedWidth, expandedWidth, progress)
-    color: Theme.mix(restColor, ColorScope.scheme.surfaceContainer, floating)
+    // 凝光 (COUI): floating over the panel it is glass too, not an opaque sheet.
+    color: Theme.coui ? Theme.mix(restColor, Qt.alpha(ColorScope.scheme.surfaceContainer,
+                                                      Theme.dark ? 0.74 : 0.80), floating)
+                      : Theme.mix(restColor, ColorScope.scheme.surfaceContainer, floating)
     topRightRadius: Theme.shape.large * floating
     bottomRightRadius: Theme.shape.large * floating
 

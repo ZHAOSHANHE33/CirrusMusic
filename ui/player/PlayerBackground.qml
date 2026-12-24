@@ -213,4 +213,46 @@ Item {
         visible: !root.still
         fragmentShader: Qt.resolvedUrl("shaders/present.frag.qsb")
     }
+
+    // 凝光 (COUI): three soft lights over the background — the primary above the middle,
+    // the secondary and tertiary in the lower corners — blurred as one layer (still, so
+    // it costs nothing per frame). Inset by the radius, so the corners stay round.
+    Item {
+        id: glow
+
+        anchors.fill: parent
+        anchors.margins: Math.max(0, root.radius)
+        visible: Theme.coui
+        layer.enabled: visible
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blurMax: 64
+            blur: 1
+            autoPaddingEnabled: false
+        }
+        Rectangle {
+            x: glow.width * 0.5 - width / 2
+            y: -height * 0.45
+            width: Math.max(glow.width * 0.62, 240)
+            height: width
+            radius: width / 2
+            color: Qt.alpha(root.colors.scheme.primary, 0.34)
+        }
+        Rectangle {
+            x: -width * 0.35
+            y: glow.height * 0.86 - height * 0.5
+            width: Math.max(glow.width * 0.55, 220)
+            height: width
+            radius: width / 2
+            color: Qt.alpha(root.colors.scheme.tertiary, 0.28)
+        }
+        Rectangle {
+            x: glow.width - width * 0.65
+            y: glow.height * 0.92 - height * 0.5
+            width: Math.max(glow.width * 0.5, 200)
+            height: width
+            radius: width / 2
+            color: Qt.alpha(root.colors.scheme.secondary, 0.22)
+        }
+    }
 }

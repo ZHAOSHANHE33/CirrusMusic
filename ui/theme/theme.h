@@ -44,6 +44,9 @@ class Theme : public QObject
         SpecVersion specVersion READ specVersion WRITE setSpecVersion NOTIFY specVersionChanged)
     Q_PROPERTY(QColor systemAccent READ systemAccent NOTIFY systemAccentChanged)
     Q_PROPERTY(qreal contrast READ contrast WRITE setContrast NOTIFY contrastChanged)
+    // 凝光 (COUI): a cool, low-chroma surface ladder, glass surfaces and soft glows.
+    // Off: the Material look, unchanged.
+    Q_PROPERTY(bool coui READ coui WRITE setCoui NOTIFY couiChanged)
     // The current cover: a local file, a qrc path or image://<async provider>/<id>.
     Q_PROPERTY(QUrl cover READ cover WRITE setCover NOTIFY coverChanged)
     Q_PROPERTY(cirrus::ui::CoverPalette coverPalette READ coverPalette NOTIFY coverPaletteChanged)
@@ -99,6 +102,8 @@ class Theme : public QObject
     [[nodiscard]] QColor systemAccent() const { return m_system->accent(); }
     [[nodiscard]] qreal contrast() const { return m_contrast; }
     void setContrast(qreal contrast);
+    [[nodiscard]] bool coui() const { return m_coui; }
+    void setCoui(bool coui);
     [[nodiscard]] QUrl cover() const { return m_cover; }
     void setCover(const QUrl& cover);
     [[nodiscard]] CoverPalette coverPalette() const { return m_palette; }
@@ -140,6 +145,7 @@ class Theme : public QObject
     void specVersionChanged();
     void systemAccentChanged();
     void contrastChanged();
+    void couiChanged();
     void coverChanged();
     void coverPaletteChanged();
     void extractingChanged();
@@ -159,6 +165,7 @@ class Theme : public QObject
     Variant m_variant = Variant::TonalSpot;
     SpecVersion m_specVersion = SpecVersion::Spec2025;
     qreal m_contrast = 0.0;
+    bool m_coui = false;
     QUrl m_cover;
     CoverPalette m_palette;
     quint64 m_generation = 0;

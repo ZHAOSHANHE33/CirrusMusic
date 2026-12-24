@@ -53,6 +53,9 @@ class AppSettings : public QObject
     // Theme.Variant: TonalSpot (0) …
     CIRRUS_SETTING(int, variant, setVariant, "appearance/variant", 0)
     CIRRUS_SETTING(bool, reducedMotion, setReducedMotion, "appearance/reducedMotion", false)
+    // 凝光 (COUI): glass surfaces, the clean cool surface ladder and soft glows.
+    // Off by default; the Material look is untouched while it is off.
+    CIRRUS_SETTING(bool, coui, setCoui, "appearance/coui", false)
     // Fonts.TextSource: Bundled (0, OPPO Sans, default), System, Custom.
     CIRRUS_SETTING(int, fontSource, setFontSource, "appearance/fontSource", 0)
     // Family for fontSource Custom.

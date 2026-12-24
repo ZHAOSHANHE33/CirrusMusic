@@ -18,6 +18,8 @@ T.AbstractButton {
     // play/pause button's shape in the Apple Music-like page. Without it the button is
     // bare and only tints on hover.
     property bool filled: false
+    // The disc's color (the icon keeps `color`); 凝光 tints it with the primary.
+    property color fillColor: color
     property real fillAlpha: 0.16
     // Icon FILL axis (animated); checkable buttons fill when checked.
     property real iconFill: checkable ? (checked ? 1 : 0) : 1
@@ -61,8 +63,11 @@ T.AbstractButton {
     background: Rectangle {
         radius: height / 2
         color: control.filled
-               ? Qt.alpha(control.color, control.fillAlpha + 0.06 * hover.value)
+               ? Qt.alpha(control.fillColor, control.fillAlpha + 0.06 * hover.value)
                : Qt.alpha(control.color, 0.12 * hover.value)
+        // 凝光 (COUI): a hairline white edge gives the disc a glassy rim.
+        border.width: control.filled && Theme.coui ? 1 : 0
+        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.20 : 0.55)
 
         FocusRing {
             shown: InputMode.keyboard && control.visualFocus

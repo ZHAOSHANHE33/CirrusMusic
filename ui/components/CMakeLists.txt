@@ -18,6 +18,7 @@ qt_add_qml_module(cirrus_ui_components
         PageStack.qml
         PageScaffold.qml
         CoverArt.qml
+        CouiBackdrop.qml
         PlaybackClock.qml
         MiniPlayer.qml
         MiniPlayerButtonsMenu.qml

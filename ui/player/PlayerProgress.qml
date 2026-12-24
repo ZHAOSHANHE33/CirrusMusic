@@ -83,13 +83,15 @@ Item {
             width: parent.width
             height: 4 + 4 * thick.value
             radius: height / 2
-            color: Qt.alpha(root.colors.content, 0.25)
+            // 凝光 (COUI): the bar is the theme's primary over a light primary track.
+            color: Theme.coui ? Qt.alpha(root.colors.scheme.primary, 0.24)
+                              : Qt.alpha(root.colors.content, 0.25)
 
             Rectangle {
                 height: parent.height
                 radius: parent.radius
                 width: root.durationMs > 0 ? Math.max(height, parent.width * fill.value) : 0
-                color: root.colors.content
+                color: Theme.coui ? root.colors.scheme.primary : root.colors.content
             }
         }
 

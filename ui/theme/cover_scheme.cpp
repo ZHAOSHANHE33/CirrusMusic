@@ -34,7 +34,8 @@ void CoverScheme::componentComplete()
                 update(true);
         });
         for (auto signal :
-             {&Theme::variantChanged, &Theme::specVersionChanged, &Theme::contrastChanged})
+             {&Theme::variantChanged, &Theme::specVersionChanged, &Theme::contrastChanged,
+              &Theme::couiChanged})
             connect(m_theme, signal, this, [this] { update(true); });
     }
     update(false);

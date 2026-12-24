@@ -74,6 +74,17 @@ Item {
             }
         ]
 
+        // 凝光 (COUI): a soft light in the theme's primary around the cover.
+        Shadow {
+            anchors.fill: parent
+            visible: Theme.coui
+            radius: root.radius + 4
+            offset.y: 0
+            blur: 36
+            spread: 4
+            color: Qt.alpha(root.colors.scheme.primary, root.colors.dark ? 0.4 : 0.24)
+        }
+
         Shadow {
             anchors.fill: parent
             radius: root.radius

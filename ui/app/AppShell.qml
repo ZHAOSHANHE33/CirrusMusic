@@ -572,7 +572,11 @@ Item {
         width: shell.width - x - 8 - dock.value * shell.sideWidth
         height: shell.height - y - 8
         radius: Theme.shape.largeIncreased
-        color: Theme.color.surface
+        // 凝光 (COUI): the panel is glass over CouiBackdrop, with a hairline white rim.
+        color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.58 : 0.66)
+                          : Theme.color.surface
+        border.width: Theme.coui ? 1 : 0
+        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.5)
 
         PageStack {
             id: stack
@@ -693,7 +697,8 @@ Item {
         modal: !shell.large
         minimumExpandedWidth: 272
         topInset: 8
-        restColor: Theme.color.surfaceContainer
+        restColor: Theme.coui ? Qt.alpha(Theme.color.surfaceContainer, Theme.dark ? 0.55 : 0.62)
+                              : Theme.color.surfaceContainer
         expandedContent: Component {
             RailPlaylists {
                 library: myLibrary

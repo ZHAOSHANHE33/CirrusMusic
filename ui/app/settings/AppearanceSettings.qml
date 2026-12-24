@@ -26,6 +26,12 @@ SettingsGroup {
         value: App.settings.themeMode
         onChosen: value => App.settings.themeMode = value
     }
+    SwitchSetting {
+        text: qsTr("凝光视效")
+        supportingText: qsTr("玻璃质感、冷色墨蓝表面与柔和光晕；关闭即恢复 Material 外观")
+        value: App.settings.coui
+        onSwitched: value => App.settings.coui = value
+    }
     // Theme.SeedSource: Cover (0), Fixed (1), System (2).
     ChoiceSetting {
         text: qsTr("主题色来源")

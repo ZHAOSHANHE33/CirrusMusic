@@ -50,6 +50,48 @@ mcu::ts::Variant toMcu(Theme::Variant variant)
     }
     return V::kTonalSpot;
 }
+
+// 凝光 (COUI, after md3Music-coui's _couiCleanScheme): surfaces take a clean, low-chroma
+// ladder that keeps the seed's hue — near-black navy in the dark, paper white in the
+// light — instead of MD3's tinted grays. Only the surface roles change; text, error and
+// container roles stay as generated, so contrast keeps its budget.
+void couiCleanSurfaces(ColorScheme::Colors& colors, const QColor& seed, bool dark)
+{
+    const mcu::Hct source(seed.rgba() | 0xff000000u);
+    const double hue = source.get_hue();
+    const double chroma = std::clamp(source.get_chroma() * 0.16, 0.0, dark ? 13.0 : 9.0);
+    const auto tone = [&](double value) {
+        return QColor::fromRgb(mcu::Hct(hue, chroma, value).ToInt() | 0xff000000u);
+    };
+    const auto set = [&](ColorScheme::Role role, double value) { colors[role] = tone(value); };
+    if (dark) {
+        set(ColorScheme::SurfaceDim, 5);
+        set(ColorScheme::Surface, 6);
+        set(ColorScheme::SurfaceBright, 22);
+        set(ColorScheme::SurfaceContainerLowest, 4);
+        set(ColorScheme::SurfaceContainerLow, 8);
+        set(ColorScheme::SurfaceContainer, 10);
+        set(ColorScheme::SurfaceContainerHigh, 14);
+        set(ColorScheme::SurfaceContainerHighest, 18);
+        set(ColorScheme::SurfaceVariant, 20);
+        set(ColorScheme::Background, 6);
+        set(ColorScheme::Outline, 38);
+        set(ColorScheme::OutlineVariant, 24);
+    } else {
+        set(ColorScheme::SurfaceDim, 90);
+        set(ColorScheme::Surface, 97);
+        set(ColorScheme::SurfaceBright, 100);
+        set(ColorScheme::SurfaceContainerLowest, 100);
+        set(ColorScheme::SurfaceContainerLow, 98);
+        set(ColorScheme::SurfaceContainer, 96);
+        set(ColorScheme::SurfaceContainerHigh, 94);
+        set(ColorScheme::SurfaceContainerHighest, 92);
+        set(ColorScheme::SurfaceVariant, 92);
+        set(ColorScheme::Background, 98);
+        set(ColorScheme::Outline, 62);
+        set(ColorScheme::OutlineVariant, 82);
+    }
+}
 } // namespace
 
 Theme::Theme(QObject* parent)
@@ -173,6 +215,15 @@ void Theme::setContrast(qreal contrast)
         return;
     m_contrast = contrast;
     emit contrastChanged();
+    updateScheme();
+}
+
+void Theme::setCoui(bool coui)
+{
+    if (coui == m_coui)
+        return;
+    m_coui = coui;
+    emit couiChanged();
     updateScheme();
 }
 
@@ -310,6 +361,8 @@ ColorScheme::Colors Theme::computeColors(const QColor& seed, bool dark, Variant 
         QColor::fromRgba((spec.name() ? *spec.name() : spec.base()).GetArgb(scheme));
     CIRRUS_COLOR_DIM_ROLES(CIRRUS_DIM_ROLE_COLOR)
 #undef CIRRUS_DIM_ROLE_COLOR
+    if (m_coui)
+        couiCleanSurfaces(colors, seed, dark);
     return colors;
 }
 

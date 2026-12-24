@@ -5,6 +5,7 @@ import Cirrus.Controls
 import Cirrus.Window
 import Cirrus.Presentation
 import Cirrus.Player
+import Cirrus.Components
 
 // Application window. `titleBar` comes from main.cpp (--titlebar, CIRRUS_TITLEBAR,
 // App.settings.titleBar, else the desktop default); see docs/ui/README.md §6.1.
@@ -75,6 +76,12 @@ AppWindow {
         property: "variant"
         value: App.settings.variant
     }
+    // 凝光 (COUI) look: glass surfaces, the cleaned surface ladder and soft glows.
+    Binding {
+        target: Theme
+        property: "coui"
+        value: App.settings.coui
+    }
     Binding {
         target: Wheel
         property: "speed"
@@ -125,6 +132,12 @@ AppWindow {
         // measures where its cover lands.
         opacity: player.covering ? 0 : 1
         enabled: !player.covering
+    }
+
+    // 凝光 (COUI): soft lights behind the shell, showing through the glass panel and rail.
+    CouiBackdrop {
+        anchors.fill: parent
+        visible: Theme.coui
     }
 
     AppShell {

@@ -60,7 +60,9 @@ Item {
     readonly property bool hasComments: isSong && commentsOn
     readonly property bool showLike: tier > 0 && isSong && likeOn
     readonly property bool showExtras: tier === 2
-    readonly property color content: ColorScope.scheme.onPrimaryContainer
+    // 凝光 (COUI): the bar is glass in the cover's colors, so its ink is OnSurface.
+    readonly property color content: Theme.coui ? ColorScope.scheme.onSurface
+                                                  : ColorScope.scheme.onPrimaryContainer
     // For the player page's shared elements: the card it grows from, and the cover,
     // title, buttons and seek bar that fly to their places on the page. While `flying`
     // the cover and the times are hidden (the page draws copies of the rest).
@@ -123,7 +125,14 @@ Item {
             width: root.barWidth
             height: parent.height
             radius: height / 2
-            color: ColorScope.scheme.primaryContainer
+            // 凝光 (COUI): glass (surface tinted by the primary) with a white rim.
+            color: Theme.coui
+                   ? Qt.alpha(Theme.mix(ColorScope.scheme.surface, ColorScope.scheme.primary,
+                                        0.10),
+                              Theme.dark ? 0.80 : 0.84)
+                   : ColorScope.scheme.primaryContainer
+            border.width: Theme.coui ? 1 : 0
+            border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.6)
 
             // A click anywhere free opens the player page. A MouseArea, not a TapHandler:
             // it takes the press, so what floats under the bar (a song table's rows) is

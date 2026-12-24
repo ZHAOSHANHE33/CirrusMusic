@@ -73,8 +73,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         color: root.colors.content
         iconSize: root.compact ? 40 : 52
-        // The Apple Music-like page: the transport's play/pause sits in a soft disc.
+        // The Apple Music-like page: the transport's play/pause sits in a soft disc;
+        // 凝光 makes that disc the primary, with a white rim (PlayerButton).
         filled: true
+        fillColor: Theme.coui ? root.colors.scheme.primary : root.colors.content
+        fillAlpha: Theme.coui ? 0.24 : 0.16
         glyph: playing ? Symbols.pause : Symbols.play_arrow
         text: loading ? qsTr("正在加载") : playing ? qsTr("暂停") : qsTr("播放")
         onClicked: App.player.playPause()
