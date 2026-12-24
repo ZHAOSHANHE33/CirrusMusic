@@ -55,16 +55,20 @@ AppWindow {
         }
     }
 
-    // Appearance follows the user's settings.
+    // Appearance follows the user's settings. The settings hold plain numbers; a Binding
+    // does not convert a number to a scoped enum property, so map them to the enum
+    // values first (otherwise 明暗 / 主题色来源 / 配色风格 silently stay at their defaults).
     Binding {
         target: Theme
         property: "mode"
-        value: App.settings.themeMode
+        value: [Theme.Mode.System, Theme.Mode.Light, Theme.Mode.Dark][Math.max(0, Math.min(2,
+                                                                                             App.settings.themeMode))]
     }
     Binding {
         target: Theme
         property: "seedSource"
-        value: App.settings.seedSource
+        value: [Theme.SeedSource.Cover, Theme.SeedSource.Fixed,
+                Theme.SeedSource.System][Math.max(0, Math.min(2, App.settings.seedSource))]
     }
     Binding {
         target: Theme
@@ -74,7 +78,10 @@ AppWindow {
     Binding {
         target: Theme
         property: "variant"
-        value: App.settings.variant
+        value: [Theme.Variant.TonalSpot, Theme.Variant.Expressive, Theme.Variant.Vibrant,
+                Theme.Variant.Content, Theme.Variant.Fidelity, Theme.Variant.Neutral,
+                Theme.Variant.Monochrome, Theme.Variant.Rainbow,
+                Theme.Variant.FruitSalad][Math.max(0, Math.min(8, App.settings.variant))]
     }
     // 凝光 (COUI) look: glass surfaces, the cleaned surface ladder and soft glows.
     Binding {
