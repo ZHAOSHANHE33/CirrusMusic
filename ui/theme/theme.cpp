@@ -227,6 +227,13 @@ void Theme::setCoui(bool coui)
     updateScheme();
 }
 
+void Theme::applyAppearance(int mode, int seedSource, int variant)
+{
+    setMode(static_cast<Mode>(std::clamp(mode, 0, 2)));
+    setSeedSource(static_cast<SeedSource>(std::clamp(seedSource, 0, 2)));
+    setVariant(static_cast<Variant>(std::clamp(variant, 0, 8)));
+}
+
 void Theme::setCover(const QUrl& cover)
 {
     if (cover == m_cover)

@@ -4,6 +4,12 @@ Cirrus 各版本的改动。版本号遵循[语义化版本](https://semver.org/
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-25
+
+### 修复
+
+- **外观设置（明暗 / 主题色来源 / 配色风格 / 字体）切换后不生效**（0.7.1 的修复不完整）：QML 里枚举值本身也是数字，`Binding` 把数字写到枚举类型属性时仍然被丢弃。改为调用 C++ 的 `Theme::applyAppearance(mode, seedSource, variant)` 与 `Fonts::applySource(source)`，由 C++ 直接设置枚举。实测：`themeMode=2`（暗色）在浅色系统下启动即为暗色，凝光视效随之呈深墨蓝。
+
 ## [0.7.1] - 2026-12-25
 
 ### 修复

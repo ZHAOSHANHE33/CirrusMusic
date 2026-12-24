@@ -111,6 +111,11 @@ void Fonts::setSource(TextSource source)
     update();
 }
 
+void Fonts::applySource(int source)
+{
+    setSource(static_cast<TextSource>(source < 0 ? 0 : source > int(Custom) ? int(Custom) : source));
+}
+
 void Fonts::setCustomFamily(const QString& family)
 {
     if (m_customFamily == family)

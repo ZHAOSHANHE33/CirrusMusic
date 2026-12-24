@@ -54,6 +54,9 @@ class Fonts : public QObject
 
     [[nodiscard]] TextSource source() const { return m_source; }
     void setSource(TextSource source);
+    // The font setting as the plain number QSettings stores (TextSource); see
+    // Theme::applyAppearance for why a Binding cannot do this.
+    Q_INVOKABLE void applySource(int source);
     [[nodiscard]] QString customFamily() const { return m_customFamily; }
     void setCustomFamily(const QString& family);
     [[nodiscard]] QString sans() const { return m_sans; }

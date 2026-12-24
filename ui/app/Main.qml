@@ -55,33 +55,28 @@ AppWindow {
         }
     }
 
-    // Appearance follows the user's settings. The settings hold plain numbers; a Binding
-    // does not convert a number to a scoped enum property, so map them to the enum
-    // values first (otherwise 明暗 / 主题色来源 / 配色风格 silently stay at their defaults).
-    Binding {
-        target: Theme
-        property: "mode"
-        value: [Theme.Mode.System, Theme.Mode.Light, Theme.Mode.Dark][Math.max(0, Math.min(2,
-                                                                                             App.settings.themeMode))]
-    }
-    Binding {
-        target: Theme
-        property: "seedSource"
-        value: [Theme.SeedSource.Cover, Theme.SeedSource.Fixed,
-                Theme.SeedSource.System][Math.max(0, Math.min(2, App.settings.seedSource))]
+    // Appearance follows the user's settings. The three choices are stored as plain
+    // numbers, and a Binding hands the number straight to the enum-typed property: it is
+    // silently dropped (明暗 / 主题色来源 / 配色风格 stayed at their defaults), so push them
+    // through an invokable instead.
+    QtObject {
+        id: appearance
+
+        readonly property int mode: App.settings.themeMode
+        readonly property int seedSource: App.settings.seedSource
+        readonly property int variant: App.settings.variant
+        function apply(): void {
+            Theme.applyAppearance(mode, seedSource, variant);
+        }
+        onModeChanged: apply()
+        onSeedSourceChanged: apply()
+        onVariantChanged: apply()
+        Component.onCompleted: apply()
     }
     Binding {
         target: Theme
         property: "fixedSeed"
         value: App.settings.fixedSeed
-    }
-    Binding {
-        target: Theme
-        property: "variant"
-        value: [Theme.Variant.TonalSpot, Theme.Variant.Expressive, Theme.Variant.Vibrant,
-                Theme.Variant.Content, Theme.Variant.Fidelity, Theme.Variant.Neutral,
-                Theme.Variant.Monochrome, Theme.Variant.Rainbow,
-                Theme.Variant.FruitSalad][Math.max(0, Math.min(8, App.settings.variant))]
     }
     // 凝光 (COUI) look: glass surfaces, the cleaned surface ladder and soft glows.
     Binding {
@@ -106,10 +101,16 @@ AppWindow {
         property: "reduced"
         value: App.settings.reducedMotion
     }
-    Binding {
-        target: Fonts
-        property: "source"
-        value: App.settings.fontSource
+    // Same for the text font choice (TextSource stored as a number).
+    QtObject {
+        id: fontChoice
+
+        readonly property int source: App.settings.fontSource
+        function apply(): void {
+            Fonts.applySource(source);
+        }
+        onSourceChanged: apply()
+        Component.onCompleted: apply()
     }
     Binding {
         target: Fonts

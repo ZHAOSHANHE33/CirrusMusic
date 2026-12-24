@@ -104,6 +104,10 @@ class Theme : public QObject
     void setContrast(qreal contrast);
     [[nodiscard]] bool coui() const { return m_coui; }
     void setCoui(bool coui);
+    // Applies the three appearance choices the settings store as plain numbers
+    // (Theme.Mode, Theme.SeedSource, Theme.Variant). A QML Binding hands the number
+    // straight to the scoped-enum property and it is dropped, so Main.qml calls this.
+    Q_INVOKABLE void applyAppearance(int mode, int seedSource, int variant);
     [[nodiscard]] QUrl cover() const { return m_cover; }
     void setCover(const QUrl& cover);
     [[nodiscard]] CoverPalette coverPalette() const { return m_palette; }
