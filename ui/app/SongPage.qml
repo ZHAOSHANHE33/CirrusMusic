@@ -428,7 +428,10 @@ Item {
                 width: wiki.width
                 height: sectionColumn.implicitHeight + 32
                 radius: Theme.shape.large
-                color: Theme.color.surfaceContainerLow
+                // 凝光: let the backdrop through the info sections too.
+                color: Theme.coui ? Qt.alpha(Theme.color.surfaceContainerLow,
+                                             Theme.dark ? 0.70 : 0.72)
+                                  : Theme.color.surfaceContainerLow
 
                 Column {
                     id: sectionColumn

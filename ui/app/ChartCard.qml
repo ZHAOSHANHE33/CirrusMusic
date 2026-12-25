@@ -50,7 +50,10 @@ T.AbstractButton {
     }
     background: Rectangle {
         radius: control.badged ? Theme.shape.extraLarge : Theme.shape.large
-        color: Theme.color.surfaceContainer
+// 凝光: a translucent card so the backdrop's lights still show through.
+        color: Theme.coui ? Qt.alpha(Theme.color.surfaceContainer,
+                                     Theme.dark ? 0.72 : 0.74)
+                          : Theme.color.surfaceContainer
 
         StateLayer {
             anchors.fill: parent

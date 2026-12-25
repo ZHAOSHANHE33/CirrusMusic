@@ -128,11 +128,28 @@ Item {
             // 凝光 (COUI): glass (surface tinted by the primary) with a white rim.
             color: Theme.coui
                    ? Qt.alpha(Theme.mix(ColorScope.scheme.surface, ColorScope.scheme.primary,
-                                        0.10),
-                              Theme.dark ? 0.80 : 0.84)
+                                        0.12),
+                              Theme.dark ? 0.68 : 0.70)
                    : ColorScope.scheme.primaryContainer
             border.width: Theme.coui ? 1 : 0
-            border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.6)
+            border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.20 : 0.70)
+            // 凝光: a hairline highlight along the top of the glass pill.
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                anchors.topMargin: 1
+                height: 1
+                visible: Theme.coui
+                enabled: false
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0) }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.30 : 0.65) }
+                    GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                }
+            }
 
             // A click anywhere free opens the player page. A MouseArea, not a TapHandler:
             // it takes the press, so what floats under the bar (a song table's rows) is

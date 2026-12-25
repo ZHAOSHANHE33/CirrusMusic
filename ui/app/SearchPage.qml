@@ -463,7 +463,10 @@ Item {
 
         background: Rectangle {
             radius: Theme.shape.extraLarge
-            color: Theme.color.surfaceContainer
+// 凝光: a translucent card so the backdrop's lights still show through.
+        color: Theme.coui ? Qt.alpha(Theme.color.surfaceContainer,
+                                     Theme.dark ? 0.72 : 0.74)
+                          : Theme.color.surfaceContainer
             StateLayer {
                 anchors.fill: parent
                 radius: parent.radius
@@ -482,7 +485,11 @@ Item {
         width: parent.width - table.scrollBarWidth
         height: page.tabsHeight
         visible: page.query !== "" && page.tabsPinned
-        color: Theme.color.surface
+        // 凝光: the pinned bar is glass rather than an opaque strip over the backdrop.
+        color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.76 : 0.80)
+                          : Theme.color.surface
+        border.width: Theme.coui ? 1 : 0
+        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.45)
 
         MouseArea {
             anchors.fill: parent

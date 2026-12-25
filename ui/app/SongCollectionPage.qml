@@ -668,7 +668,11 @@ Item {
         height: page.twoPane ? (page.hasToolbar ? 72 : 16) : 56
         y: -height * (1 - page.compactProgress)
         visible: page.compactProgress > 0
-        color: Theme.color.surface
+        // 凝光: the pinned bar is glass rather than an opaque strip over the backdrop.
+        color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.76 : 0.80)
+                          : Theme.color.surface
+        border.width: Theme.coui ? 1 : 0
+        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.45)
 
         // The rows scrolling under it are not hovered or clicked through it.
         MouseArea {
@@ -802,7 +806,11 @@ Item {
         width: compactBar.width
         height: page.tabsHeight
         visible: page.tabsPinned
-        color: Theme.color.surface
+        // 凝光: translucent compact bar over the backdrop.
+        color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.76 : 0.80)
+                          : Theme.color.surface
+        border.width: Theme.coui ? 1 : 0
+        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.45)
 
         MouseArea {
             anchors.fill: parent

@@ -572,11 +572,31 @@ Item {
         width: shell.width - x - 8 - dock.value * shell.sideWidth
         height: shell.height - y - 8
         radius: Theme.shape.largeIncreased
-        // 凝光 (COUI): the panel is glass over CouiBackdrop, with a hairline white rim.
-        color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.58 : 0.66)
+        // 凝光 (COUI): thin glass over CouiBackdrop so the lights read through it even
+        // in light mode, with a hairline white rim and a soft top inner highlight.
+        color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.46 : 0.44)
                           : Theme.color.surface
         border.width: Theme.coui ? 1 : 0
-        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.5)
+        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.65)
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: 1
+            anchors.rightMargin: 1
+            anchors.topMargin: 1
+            height: 44
+            visible: Theme.coui
+            enabled: false
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.34)
+                }
+                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+            }
+        }
 
         PageStack {
             id: stack
@@ -600,7 +620,8 @@ Item {
             PanelCorner {
                 required property int index
                 radius: panel.radius
-                color: Theme.color.surfaceContainer
+                color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.46 : 0.44)
+                                  : Theme.color.surfaceContainer
                 x: index === 1 || index === 2 ? panel.width - radius : 0
                 y: index >= 2 ? panel.height - radius : 0
                 rotation: index * 90
