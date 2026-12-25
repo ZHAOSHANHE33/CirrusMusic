@@ -82,6 +82,33 @@ Dialog {
             value: root.song.albumTitle
         }
 
+        // Production credits carried with word-by-word lyrics (词/曲/编曲/制作…).
+        Column {
+            width: parent.width
+            visible: App.lyrics.credits.length > 0
+            spacing: 4
+
+            Text {
+                text: qsTr("制作名单")
+                color: ColorScope.scheme.onSurfaceVariant
+                font: Theme.type.labelMedium.font
+            }
+            TextEdit {
+                width: parent.width
+                text: App.lyrics.credits.join("\n")
+                readOnly: true
+                selectByMouse: true
+                selectByKeyboard: true
+                activeFocusOnTab: true
+                wrapMode: TextEdit.Wrap
+                color: ColorScope.scheme.onSurface
+                selectionColor: ColorScope.scheme.primaryContainer
+                selectedTextColor: ColorScope.scheme.onPrimaryContainer
+                font: Theme.type.bodyMedium.font
+                Accessible.name: qsTr("制作名单")
+            }
+        }
+
         // The lyrics.
         Item {
             width: parent.width
@@ -167,6 +194,8 @@ Dialog {
         text: qsTr("复制全部")
         onClicked: {
             const parts = [root.song.title, root.song.artistText];
+            if (App.lyrics.credits.length > 0)
+                parts.push("", App.lyrics.credits.join("\n"));
             if (lyrics.text !== "")
                 parts.push("", lyrics.text);
             App.copyText(parts.join("\n"));

@@ -403,6 +403,7 @@ struct LyricTrack {
     Timing timing = Lines;
     QList<LyricLine> lines;
     qint64 offsetMs = 0; // positive: shown later
+    QStringList credits; // production credits carried with word-by-word lyrics
 };
 struct LanguageLyrics {
     std::optional<LyricTrack> standard; // lrc, tlyric, romalrc

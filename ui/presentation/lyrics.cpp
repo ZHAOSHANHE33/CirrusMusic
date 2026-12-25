@@ -102,6 +102,70 @@ QVariantList rubyVariant(const ShownLine& line)
     return units;
 }
 
+struct CreditTag {
+    QString label;
+    QString value;
+};
+
+// "作词 : 梁博", "词:梁博", "Composer: …" → ("作词", "梁博").
+// "编曲" / "曲风" are deliberately not mistaken for a composer.
+CreditTag parseCredit(const QString& line)
+{
+    qsizetype at = line.indexOf(QLatin1Char(':'));
+    const qsizetype wide = line.indexOf(QChar(u'：'));
+    if (wide >= 0 && (at < 0 || wide < at))
+        at = wide;
+    if (at < 0)
+        return {};
+    const QString label = line.left(at).trimmed().toLower();
+    const QString value = line.mid(at + 1).trimmed();
+    if (label.isEmpty() || label.size() > 16 || value.isEmpty())
+        return {};
+    const bool words = label.contains(QStringLiteral("作词")) ||
+                       label.contains(QStringLiteral("作詞")) ||
+                       label == QStringLiteral("词") || label == QStringLiteral("詞") ||
+                       label == QLatin1String("lyrics") || label == QLatin1String("lyricist");
+    const bool tune = label.contains(QStringLiteral("作曲")) ||
+                      label == QStringLiteral("曲") || label == QStringLiteral("谱曲") ||
+                      label == QStringLiteral("譜曲") || label == QLatin1String("composer") ||
+                      label == QLatin1String("music");
+    if (words && tune)
+        return {QStringLiteral("词/曲"), value};
+    if (words)
+        return {QStringLiteral("作词"), value};
+    if (tune)
+        return {QStringLiteral("作曲"), value};
+    return {};
+}
+
+QString creditSummaryOf(const QStringList& credits)
+{
+    QString words, tune, both;
+    const auto add = [](QString& into, const QString& value) {
+        if (!into.contains(value))
+            into += (into.isEmpty() ? QString() : QStringLiteral(" / ")) + value;
+    };
+    for (const QString& line : credits) {
+        const CreditTag tag = parseCredit(line);
+        if (tag.label == QStringLiteral("词/曲"))
+            add(both, tag.value);
+        else if (tag.label == QStringLiteral("作词"))
+            add(words, tag.value);
+        else if (tag.label == QStringLiteral("作曲"))
+            add(tune, tag.value);
+    }
+    if (!words.isEmpty() && words == tune)
+        return QStringLiteral("词/曲：") + words;
+    QStringList out;
+    if (!both.isEmpty())
+        out << QStringLiteral("词/曲：") + both;
+    if (!words.isEmpty())
+        out << QStringLiteral("作词：") + words;
+    if (!tune.isEmpty())
+        out << QStringLiteral("作曲：") + tune;
+    return out.join(QStringLiteral("  ·  "));
+}
+
 } // namespace
 
 // --- LyricLinesModel ----------------------------------------------------------------
@@ -218,6 +282,8 @@ void CurrentLyrics::saveOffsets()
     QSettings().setValue(QLatin1StringView(kOffsetsKey), saved);
 }
 
+QString CurrentLyrics::creditSummary() const { return creditSummaryOf(m_credits); }
+
 QString CurrentLyrics::plainText(bool romanization, bool translation) const
 {
     QStringList out;
@@ -265,6 +331,7 @@ void CurrentLyrics::load()
     m_key = m_player->current().key;
     emit offsetChanged();
     m_lines->reset({});
+    m_credits.clear();
     m_hasTranslation = m_hasRomanization = m_japanese = m_hasRuby = false;
     m_trackOffsetMs = 0;
     m_timing = lyrics::Lines;
@@ -291,6 +358,10 @@ void CurrentLyrics::apply(const Outcome<SongLyrics>& outcome)
     const SongLyrics& lyrics = *outcome.value;
     lyrics::Timing timing = lyrics::Lines;
     QList<ShownLine> lines = buildLines(lyrics, &timing);
+    if (lyrics.original.enhanced && !lyrics.original.enhanced->credits.isEmpty())
+        m_credits = lyrics.original.enhanced->credits;
+    else if (lyrics.original.standard && !lyrics.original.standard->credits.isEmpty())
+        m_credits = lyrics.original.standard->credits;
     if (const LyricTrack* original = pick(lyrics.original, true))
         m_trackOffsetMs = original->offsetMs;
     m_timing = timing;

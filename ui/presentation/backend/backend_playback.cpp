@@ -226,6 +226,7 @@ std::optional<LyricTrack> trackOf(const domain::LyricTrack& track)
         break;
     }
     out.offsetMs = track.providerOffsetMs;
+    out.credits = track.credits;
     out.lines.reserve(track.lines.size());
     for (const auto& line : track.lines) {
         LyricLine l{line.startMs.value_or(-1), line.endMs.value_or(-1), line.text, {}};

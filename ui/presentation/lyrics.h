@@ -100,6 +100,10 @@ class CurrentLyrics : public QObject
     // At least one line has ruby (all lines then keep room for it).
     Q_PROPERTY(bool hasRuby READ hasRuby NOTIFY changed)
     Q_PROPERTY(cirrus::ui::LyricLinesModel* lines READ lines CONSTANT)
+    // Production credits (词/曲/编曲/制作…) carried with word-by-word lyrics.
+    Q_PROPERTY(QStringList credits READ credits NOTIFY changed)
+    // Short "词/曲：…" line for the player, empty when no lyricist/composer is given.
+    Q_PROPERTY(QString creditSummary READ creditSummary NOTIFY changed)
     // User offset for this song in ms; positive shows the lyrics later.
     Q_PROPERTY(qint64 offsetMs READ offsetMs NOTIFY offsetChanged)
     // Line and word times are this much behind the playback position (the user offset
@@ -122,6 +126,8 @@ class CurrentLyrics : public QObject
     [[nodiscard]] bool japanese() const { return m_japanese; }
     [[nodiscard]] bool hasRuby() const { return m_hasRuby; }
     [[nodiscard]] LyricLinesModel* lines() const { return m_lines; }
+    [[nodiscard]] const QStringList& credits() const { return m_credits; }
+    [[nodiscard]] QString creditSummary() const;
     [[nodiscard]] qint64 offsetMs() const;
     [[nodiscard]] qint64 shiftMs() const
     {
@@ -158,6 +164,7 @@ class CurrentLyrics : public QObject
     LyricsSource* m_source;
     Player* m_player;
     LyricLinesModel* m_lines;
+    QStringList m_credits;
     Request m_request;
     QString m_key;
     lyrics::Status m_status = lyrics::None;

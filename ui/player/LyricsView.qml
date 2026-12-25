@@ -355,6 +355,21 @@ FocusScope {
         }
     }
 
+    // Production credits ("词/曲：…") carried with word-by-word lyrics.
+    Text {
+        anchors.top: parent.top
+        anchors.topMargin: 12
+        width: parent.width
+        visible: root.ready && !root.plain && App.lyrics.creditSummary !== ""
+        text: App.lyrics.creditSummary
+        horizontalAlignment: root.textAlign
+        color: root.colors.contentVariant
+        opacity: 0.7
+        font: Fonts.font(500, 14)
+        elide: Text.ElideRight
+        z: 2
+    }
+
     // Plain text has no timing: a note above it.
     Text {
         id: notice
