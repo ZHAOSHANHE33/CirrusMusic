@@ -4,6 +4,12 @@ Cirrus 各版本的改动。版本号遵循[语义化版本](https://semver.org/
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-25
+
+### 修复
+
+- **0.7.3 启动即闪退**：`CouiBackdrop.qml` 把六个 `NumberAnimation` 放在 `QtObject` 里，而 `QtObject` 没有 `data` 默认属性，QML 报 `Cannot assign to non-existent default property`，导致 `Type CouiBackdrop unavailable`，主窗口加载失败。改为 `Item`（有 `data` 默认属性），并已在本机按崩溃时的同一启动路径验证无 QML 错误。
+
 ## [0.7.3] - 2026-12-25
 
 ### 改进

@@ -83,7 +83,9 @@ Item {
 
     // 26–42 s gentle drift, matching the COUI caustic's slow breathing. Six real
     // properties only; disabled with reduced motion or on a software renderer.
-    QtObject {
+    // An Item, not a QtObject: the animations below are children, and QtObject has no
+    // `data` default property (putting them in one made the whole component fail to load).
+    Item {
         id: drift
         property real keyX: 0
         property real keyY: 0
