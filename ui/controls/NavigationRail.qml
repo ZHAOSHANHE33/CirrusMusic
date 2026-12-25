@@ -33,6 +33,8 @@ Rectangle {
     property real topInset: 44
     // Color while docked; floating it becomes SurfaceContainer.
     property color restColor: ColorScope.scheme.surface
+    // 凝光封面点缀档位（由 AppShell 绑到设置）；同时传给每个 NavigationRailItem。
+    property int couiAccentLevel: 2
     default property alias items: column.data
 
     // 0 collapsed, 1 expanded; drives the width and every item's layout.
@@ -69,6 +71,7 @@ Rectangle {
             item.progress = Qt.binding(() => root.progress);
             item.selected = Qt.binding(() => root.currentIndex === item.railIndex);
             item.width = Qt.binding(() => column.width);
+            item.couiAccentLevel = Qt.binding(() => root.couiAccentLevel);
             if (item.rail !== root) {
                 item.clicked.connect(() => {
                     root.currentIndex = item.railIndex;
@@ -102,6 +105,23 @@ Rectangle {
     topRightRadius: Theme.shape.large * floating
     bottomRightRadius: Theme.shape.large * floating
 
+    CouiAccent {
+        id: accent
+        level: root.couiAccentLevel
+    }
+
+    // 中档起：悬浮导轨展开时的一圈淡色外缘光（只描边，不改导轨本体）。
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -2
+        radius: root.topRightRadius
+        visible: accent.enabled && accent.tintRail && root.floating > 0.05
+                 && GraphicsInfo.api !== GraphicsInfo.Software
+        color: "transparent"
+        border.color: accent.color
+        border.width: 2
+        opacity: 0.42 * accent.strength * root.floating
+    }
 
     Loader {
         id: headerLoader

@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic as B
 import QtQuick.Layouts
 import Cirrus.Theme
 import Cirrus.Controls
+import Cirrus.Presentation
 import Cirrus.Samples
 
 // Phase 1 check: cover-driven scheme, color roles and contrast, type scale,
@@ -514,6 +515,70 @@ B.ScrollView {
                 }
             }
         }
+        SectionTitle {
+            text: qsTr("凝光封面点缀")
+            Layout.topMargin: 24
+        }
+        Caption {
+            text: qsTr("只给外光晕、导航选中态和进度条染色，玻璃本体保持主题色；灰白封面自动回落主题色。")
+        }
+        CouiAccent {
+            id: previewAccent
+            level: App.settings.couiAccentLevel
+        }
+        Row {
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: [qsTr("关"), qsTr("低"), qsTr("中"), qsTr("高"), qsTr("极致")]
+                delegate: Button {
+                    required property int index
+                    required property string modelData
+                    text: modelData
+                    variant: App.settings.couiAccentLevel === index ? Md.Tonal : Md.Outlined
+                    size: Md.Small
+                    onClicked: App.settings.couiAccentLevel = index
+                }
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 64
+            radius: 32
+            color: Theme.coui ? Qt.alpha(Theme.color.surface, Theme.dark ? 0.68 : 0.70)
+                              : Theme.color.surfaceContainer
+            border.color: Theme.coui ? Qt.rgba(1, 1, 1, Theme.dark ? 0.20 : 0.70)
+                                     : Theme.color.outlineVariant
+            border.width: 1
+            Row {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 12
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 40
+                    height: 40
+                    radius: 20
+                    color: previewAccent.color
+                    opacity: previewAccent.strength
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        text: qsTr("外光晕 / 选中态 / 进度条")
+                        color: Theme.color.onSurface
+                        font: Theme.type.titleSmall.font
+                    }
+                    Text {
+                        text: qsTr("净化封面色 · 强度")
+                              + " " + Math.round(previewAccent.strength * 100) + "%"
+                        color: Theme.color.onSurfaceVariant
+                        font: Theme.type.labelSmall.font
+                    }
+                }
+            }
+        }
+
         Item {
             Layout.preferredHeight: 24
         }

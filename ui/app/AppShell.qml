@@ -563,6 +563,12 @@ Item {
         DailySongsPage {}
     }
 
+    // 凝光封面点缀：供面板外缘光晕与导航导轨共享同一档位。
+    CouiAccent {
+        id: shellAccent
+        level: App.settings.couiAccentLevel
+    }
+
     // The content panel: rounded, on the frame color (Main sets the window's surface
     // to SurfaceContainer); the corners are masked so scrolled pages stay inside.
     Rectangle {
@@ -626,6 +632,18 @@ Item {
                 y: index >= 2 ? panel.height - radius : 0
                 rotation: index * 90
             }
+        }
+
+        // 高档起：面板内缘一圈淡色光晕（只描边，不改玻璃本体）。
+        Rectangle {
+            anchors.fill: parent
+            enabled: false
+            radius: panel.radius
+            visible: shellAccent.tintSide && Theme.coui
+            color: "transparent"
+            border.color: shellAccent.color
+            border.width: 1.5
+            opacity: 0.32 * shellAccent.strength
         }
 
         Snackbar {
@@ -718,6 +736,7 @@ Item {
         modal: !shell.large
         minimumExpandedWidth: 272
         topInset: 8
+        couiAccentLevel: App.settings.couiAccentLevel
         restColor: Theme.coui ? Qt.alpha(Theme.color.surfaceContainer, Theme.dark ? 0.55 : 0.62)
                               : Theme.color.surfaceContainer
         expandedContent: Component {

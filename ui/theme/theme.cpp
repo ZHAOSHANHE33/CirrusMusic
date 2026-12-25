@@ -1,6 +1,7 @@
 #include "theme.h"
 #include "logging/log.h"
 
+#include "coui_accent.h"
 #include "fonts.h"
 
 #include "cirrus/color_spec.h"
@@ -232,6 +233,11 @@ void Theme::applyAppearance(int mode, int seedSource, int variant)
     setMode(static_cast<Mode>(std::clamp(mode, 0, 2)));
     setSeedSource(static_cast<SeedSource>(std::clamp(seedSource, 0, 2)));
     setVariant(static_cast<Variant>(std::clamp(variant, 0, 8)));
+}
+
+QColor Theme::couiAccent(const QColor& seed, bool dark) const
+{
+    return couiAccentColor(seed, dark);
 }
 
 void Theme::setCover(const QUrl& cover)

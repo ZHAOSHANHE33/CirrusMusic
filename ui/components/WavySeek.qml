@@ -33,6 +33,8 @@ Slider {
     waveLength: 40
     waveSpeed: 20
     inactiveTint: tones.track
+    // 凝光封面点缀：只染激活进度与滑块，底轨仍由 PlayerTones 决定。
+    activeTint: seek.activeTint
     wavy: true
     waving: playing && !pressed && !Theme.motion.reduced
     enabled: App.player.seekable && App.player.durationMs > 0

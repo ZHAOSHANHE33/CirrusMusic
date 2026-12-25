@@ -382,6 +382,12 @@ target_include_directories(tst_cover_palette PRIVATE ${PROJECT_SOURCE_DIR}/ui/th
 target_link_libraries(tst_cover_palette PRIVATE cirrus_ui_theme cirrus_mcu Qt6::Test Qt6::Gui)
 add_test(NAME cover_palette COMMAND tst_cover_palette)
 
+# 凝光封面点缀色的净化规则 (ui/theme/coui_accent.cpp).
+qt_add_executable(tst_coui_accent unit/coui_accent_test.cpp)
+target_include_directories(tst_coui_accent PRIVATE ${PROJECT_SOURCE_DIR}/ui/theme)
+target_link_libraries(tst_coui_accent PRIVATE cirrus_ui_theme Qt6::Test Qt6::Gui)
+add_test(NAME coui_accent COMMAND tst_coui_accent)
+
 qt_add_executable(tst_resource_cache_store unit/resource_cache_store_test.cpp)
 target_link_libraries(tst_resource_cache_store PRIVATE cirrus_resource_cache Qt6::Test)
 add_test(NAME resource_cache_store COMMAND tst_resource_cache_store)

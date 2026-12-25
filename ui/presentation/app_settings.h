@@ -56,6 +56,9 @@ class AppSettings : public QObject
     // 凝光 (COUI): glass surfaces, the clean cool surface ladder and soft glows.
     // Off by default; the Material look is untouched while it is off.
     CIRRUS_SETTING(bool, coui, setCoui, "appearance/coui", false)
+    // 凝光封面点缀档位：0 关 / 1 低 / 2 中（默认） / 3 高 / 4 极致。
+    // 只染外光晕、选中态与进度条，玻璃本体不变色。
+    CIRRUS_SETTING(int, couiAccentLevel, setCouiAccentLevel, "appearance/couiAccentLevel", 2)
     // Fonts.TextSource: Bundled (0, OPPO Sans, default), System, Custom.
     CIRRUS_SETTING(int, fontSource, setFontSource, "appearance/fontSource", 0)
     // Family for fontSource Custom.

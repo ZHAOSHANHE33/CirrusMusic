@@ -32,6 +32,34 @@ SettingsGroup {
         value: App.settings.coui
         onSwitched: value => App.settings.coui = value
     }
+    MenuSetting {
+        shown: App.settings.coui
+        text: qsTr("封面点缀档位")
+        supportingText: qsTr("外光晕、选中态与进度条跟随当前封面主色；玻璃本体不变色")
+        options: [{
+                value: 0,
+                text: qsTr("关"),
+                description: qsTr("保持凝光原本的主题色点缀")
+            }, {
+                value: 1,
+                text: qsTr("低"),
+                description: qsTr("外光晕微光 + 播放进度条")
+            }, {
+                value: 2,
+                text: qsTr("中"),
+                description: qsTr("低 + 导航选中态 + 播放按钮描边")
+            }, {
+                value: 3,
+                text: qsTr("高"),
+                description: qsTr("中 + 侧栏播放器点缀 + 面板外缘光晕")
+            }, {
+                value: 4,
+                text: qsTr("极致"),
+                description: qsTr("高 + 更强的光晕与选中态")
+            }]
+        value: App.settings.couiAccentLevel
+        onChosen: value => App.settings.couiAccentLevel = value
+    }
     // Theme.SeedSource: Cover (0), Fixed (1), System (2).
     ChoiceSetting {
         text: qsTr("主题色来源")

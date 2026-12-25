@@ -108,6 +108,9 @@ class Theme : public QObject
     // (Theme.Mode, Theme.SeedSource, Theme.Variant). A QML Binding hands the number
     // straight to the scoped-enum property and it is dropped, so Main.qml calls this.
     Q_INVOKABLE void applyAppearance(int mode, int seedSource, int variant);
+    // 凝光封面点缀：把 seed 净化成只用于外光晕 / 选中态 / 进度条的颜色；
+    // 返回无效颜色时 QML 侧回落主题色（玻璃本体始终不变色）。
+    Q_INVOKABLE QColor couiAccent(const QColor& seed, bool dark) const;
     [[nodiscard]] QUrl cover() const { return m_cover; }
     void setCover(const QUrl& cover);
     [[nodiscard]] CoverPalette coverPalette() const { return m_palette; }

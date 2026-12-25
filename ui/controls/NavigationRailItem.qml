@@ -17,6 +17,8 @@ T.AbstractButton {
     property real progress
     property int railIndex: -1
     property bool selected
+    // 凝光封面点缀档位，由 NavigationRail.attach 绑定。
+    property int couiAccentLevel: 2
 
     // Collapsed (top icon) and expanded (start icon) geometry, androidx tokens.
     readonly property real sidePadding: 20
@@ -25,9 +27,16 @@ T.AbstractButton {
     // Width the expanded rail needs for this item.
     readonly property real expandedWidth: sidePadding + expandedIndicatorWidth + sidePadding
 
+    // 凝光封面点缀（中档起）：选中指示与图标混入当前封面净化色，未选中不动。
+    readonly property color selectedContainer: accent.tintRail
+        ? Theme.mix(ColorScope.scheme.secondaryContainer, accent.color, 0.32 * accent.strength)
+        : ColorScope.scheme.secondaryContainer
+    readonly property color selectedInk: accent.tintRail
+        ? Theme.mix(ColorScope.scheme.onSecondaryContainer, accent.color, 0.25 * accent.strength)
+        : ColorScope.scheme.onSecondaryContainer
     readonly property color iconColor: !enabled
         ? Qt.alpha(ColorScope.scheme.onSurface, Theme.state.disabledContent)
-        : Theme.mix(ColorScope.scheme.onSurfaceVariant, ColorScope.scheme.onSecondaryContainer, selection.value)
+        : Theme.mix(ColorScope.scheme.onSurfaceVariant, selectedInk, selection.value)
 
     implicitWidth: Theme.motion.lerp(96, expandedWidth, progress)
     implicitHeight: Theme.motion.lerp(64, 56, progress)
@@ -37,6 +46,10 @@ T.AbstractButton {
     Accessible.checkable: true
     Accessible.checked: selected
 
+    CouiAccent {
+        id: accent
+        level: control.couiAccentLevel
+    }
     Spring {
         id: selection
         target: control.selected ? 1 : 0
@@ -67,7 +80,7 @@ T.AbstractButton {
                 height: parent.height
                 radius: height / 2
                 visible: indicatorScale.value > 0.001
-                color: ColorScope.scheme.secondaryContainer
+                color: control.selectedContainer
                 opacity: selection.value
             }
             StateLayer {
@@ -110,8 +123,8 @@ T.AbstractButton {
             horizontalAlignment: Text.AlignHCenter
             font: Theme.type.labelMedium.font
             color: !control.enabled ? control.iconColor
-                                    : Theme.mix(ColorScope.scheme.onSurfaceVariant, ColorScope.scheme.secondary,
-                                                selection.value)
+                                    : Theme.mix(ColorScope.scheme.onSurfaceVariant,
+                                                control.selectedInk, selection.value)
         }
 
         // Beside the icon while expanded; fades in late.

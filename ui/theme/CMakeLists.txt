@@ -9,6 +9,7 @@ qt_add_qml_module(cirrus_ui_theme
         QtQuick
     QML_FILES
         Symbols.qml
+        CouiAccent.qml
     SOURCES
         fonts.h
         fonts.cpp
@@ -23,6 +24,8 @@ qt_add_qml_module(cirrus_ui_theme
         color_scope.cpp
         cover_palette.h
         cover_palette.cpp
+        coui_accent.h
+        coui_accent.cpp
         player_palette.h
         player_palette.cpp
         cover_scheme.h

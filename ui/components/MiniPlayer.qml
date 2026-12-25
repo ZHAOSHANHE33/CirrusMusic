@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Cirrus.Theme
 import Cirrus.Controls
 import Cirrus.Presentation
@@ -101,6 +102,12 @@ Item {
         Component.onCompleted: snapTo(target)
     }
 
+    // 凝光封面点缀：统一从当前封面净化出点缀色，只染外光晕、进度条与选中描边。
+    CouiAccent {
+        id: accent
+        level: App.settings.couiAccentLevel
+    }
+
     PlaybackClock {
         id: clock
         active: root.visible
@@ -118,6 +125,29 @@ Item {
             anchors.fill: card
             level: Theme.elevation.level1
             radius: card.radius
+        }
+
+        // 凝光封面点缀：只画在胶囊外缘的一圈柔光（中空描边，模糊后也不会透进
+        // 玻璃体把它染灰）。软件渲染 / 减少动态效果下关闭模糊层。
+        Rectangle {
+            id: accentGlow
+            anchors.fill: card
+            anchors.margins: -4
+            radius: height / 2
+            visible: accent.enabled && accent.strength > 0
+                     && GraphicsInfo.api !== GraphicsInfo.Software
+                     && GraphicsInfo.api !== GraphicsInfo.Unknown
+            color: "transparent"
+            border.color: accent.color
+            border.width: 6
+            opacity: 0.34 * accent.strength
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 1
+                blurMax: 24
+                autoPaddingEnabled: true
+            }
         }
 
         Rectangle {
@@ -320,6 +350,7 @@ Item {
                     waveSpeed: 16
                     roundHandle: true
                     inactiveTint: Qt.alpha(root.content, 0.3)
+                    activeTint: accent.tintSeek ? accent.color : "transparent"
                     wavy: App.settings.miniWave
                     waving: App.player.status === Playback.Playing && !pressed
                     enabled: App.player.seekable && App.player.durationMs > 0
@@ -409,6 +440,18 @@ Item {
                     iconFill: 1
                     text: loading ? qsTr("正在加载") : playing ? qsTr("暂停") : qsTr("播放")
                     onClicked: App.player.playPause()
+
+                    // 中档起：主播放按钮一圈淡色描边，按钮本体与按下反馈不变。
+                    Rectangle {
+                        anchors.fill: parent
+                        enabled: false
+                        radius: playButton.outerTarget
+                        color: "transparent"
+                        border.color: accent.color
+                        border.width: 1.5
+                        visible: accent.tintRail && root.tier > 0
+                        opacity: 0.75 * accent.strength
+                    }
 
                     // Narrow bars have no seek bar: a ring around the button shows the
                     // progress.

@@ -35,6 +35,9 @@ T.Slider {
     // The rest of the track on a container of another role (the mini player on
     // PrimaryContainer): this color, when set.
     property color inactiveTint: "transparent"
+    // The active track / handle on a container of another role: this color, when set.
+    // Used by 凝光封面点缀 so only the accent changes, not the glass itself.
+    property color activeTint: "transparent"
 
     readonly property real gap: 6
     // The handle's size now (the dot stretching into the bar with `roundHandle`).
@@ -53,6 +56,7 @@ T.Slider {
     readonly property real handleX: leftPadding + 2 + visualPosition * (availableWidth - 4)
     readonly property bool gradient: trackColors.length > 1
     readonly property color activeColor: gradient ? ColorScope.scheme.onSurface
+                                       : activeTint.a > 0 ? activeTint
                                        : enabled ? ColorScope.scheme.primary
                                                  : Qt.alpha(ColorScope.scheme.onSurface,
                                                             Theme.state.disabledContent)

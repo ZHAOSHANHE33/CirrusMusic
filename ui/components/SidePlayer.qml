@@ -75,6 +75,24 @@ Rectangle {
     bottomRightRadius: edgeRadius
     clip: true
 
+    // 凝光封面点缀：统一从当前封面净化出点缀色，只染外缘、进度条与选中槽。
+    CouiAccent {
+        id: accent
+        level: App.settings.couiAccentLevel
+    }
+
+    // 高档起：面板内侧一圈淡色外缘光（root 有 clip，故画在内侧细边）。
+    Rectangle {
+        anchors.fill: parent
+        enabled: false
+        radius: root.radius
+        visible: accent.tintSide
+        color: "transparent"
+        border.color: accent.color
+        border.width: 1.5
+        opacity: 0.42 * accent.strength
+    }
+
     PlaybackClock {
         id: clock
         active: root.visible
@@ -193,6 +211,7 @@ Rectangle {
             focusPolicy: Qt.TabFocus
             positionMs: clock.positionMs
             playing: root.playing && App.settings.miniWave
+            activeTint: accent.tintSeek ? accent.color : "transparent"
         }
         Text {
             id: elapsed
@@ -247,6 +266,18 @@ Rectangle {
             text: root.loading ? qsTr("正在加载") : root.playing ? qsTr("暂停") : qsTr("播放")
             onClicked: App.player.playPause()
 
+            // 高档起：播放按钮一圈淡色描边，按钮本体不变。
+            Rectangle {
+                anchors.fill: parent
+                enabled: false
+                radius: playButton.outerTarget
+                color: "transparent"
+                border.color: accent.color
+                border.width: 1.5
+                visible: accent.tintSide
+                opacity: 0.75 * accent.strength
+            }
+
             LoadingIndicator {
                 anchors.centerIn: parent
                 implicitWidth: 32
@@ -280,6 +311,9 @@ Rectangle {
         height: trayGroup.implicitHeight + 8
         radius: height / 2
         color: root.tones.tray
+        // 高档起：连接按钮槽的一圈淡色选中态外缘。
+        border.color: accent.tintSide ? accent.color : "transparent"
+        border.width: accent.tintSide ? 1 : 0
 
         component TrayButton: IconButton {
             width: trayGroup.itemWidth
