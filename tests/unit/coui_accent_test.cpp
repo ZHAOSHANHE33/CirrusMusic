@@ -15,6 +15,14 @@ void sameHue(const QColor& a, const QColor& b)
     QVERIFY(std::abs(a.hslHueF() - b.hslHueF()) < 0.01);
 }
 
+// QColor stores HSL in 16-bit components, so round-tripping a clamped value can
+// drift by a few thousandths past the boundary.
+void inRange(qreal value, qreal lo, qreal hi)
+{
+    constexpr qreal eps = 0.005;
+    QVERIFY(value >= lo - eps && value <= hi + eps);
+}
+
 class CouiAccentTest : public QObject
 {
     Q_OBJECT
@@ -38,10 +46,10 @@ class CouiAccentTest : public QObject
         QVERIFY(dark.isValid());
         sameHue(light, seed);
         sameHue(dark, seed);
-        QVERIFY(light.hslSaturationF() >= 0.34 && light.hslSaturationF() <= 0.68);
-        QVERIFY(dark.hslSaturationF() >= 0.34 && dark.hslSaturationF() <= 0.68);
-        QVERIFY(light.lightnessF() >= 0.38 && light.lightnessF() <= 0.50);
-        QVERIFY(dark.lightnessF() >= 0.60 && dark.lightnessF() <= 0.76);
+        inRange(light.hslSaturationF(), 0.34, 0.68);
+        inRange(dark.hslSaturationF(), 0.34, 0.68);
+        inRange(light.lightnessF(), 0.38, 0.50);
+        inRange(dark.lightnessF(), 0.60, 0.76);
     }
 
     void clampsExtremeSaturationAndLightness()
@@ -55,9 +63,8 @@ class CouiAccentTest : public QObject
                 const QColor result = couiAccentColor(seed, dark);
                 QVERIFY(result.isValid());
                 sameHue(result, seed);
-                QVERIFY(result.hslSaturationF() >= 0.34 && result.hslSaturationF() <= 0.68);
-                QVERIFY(result.lightnessF() >= (dark ? 0.60 : 0.38)
-                         && result.lightnessF() <= (dark ? 0.76 : 0.50));
+                inRange(result.hslSaturationF(), 0.34, 0.68);
+                inRange(result.lightnessF(), dark ? 0.60 : 0.38, dark ? 0.76 : 0.50);
             }
         }
     }
@@ -68,8 +75,8 @@ class CouiAccentTest : public QObject
         const QColor result = couiAccentColor(seed, false);
         QVERIFY(result.isValid());
         sameHue(result, seed);
-        QVERIFY(qFuzzyCompare(result.hslSaturationF(), 0.34f));
-        QVERIFY(qFuzzyCompare(result.lightnessF(), 0.50f));
+        inRange(result.hslSaturationF(), 0.34, 0.34);
+        inRange(result.lightnessF(), 0.50, 0.50);
     }
 };
 
