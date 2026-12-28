@@ -82,11 +82,15 @@ SongCollectionPage {
         }
     }
 
-    actionsContent: Button {
-        variant: Md.Tonal
-        glyph: Symbols.cloud_upload
-        text: qsTr("上传")
-        onClicked: page.upload()
+    actionsContent: Flow {
+        spacing: 8
+        PageAction {
+            iconOnly: page.twoPane
+            size: page.paneActionSize
+            glyph: Symbols.cloud_upload
+            text: qsTr("上传")
+            onClicked: page.upload()
+        }
     }
 
     // The uploads, collapsed to a line; open for one row per file (cloud.md §5).

@@ -1026,6 +1026,16 @@ Item {
             onTriggered: App.player.addSongs(songMenu.keys, false, table.origin, table.originId,
                                              table.originName)
         }
+        // Cloud songs (including ones not yet matched to the catalog) can still be
+        // added to one of the account's playlists, as in Mei / Netease's cloud drive.
+        MenuItem {
+            visible: table.cloud
+            height: visible ? implicitHeight : 0
+            glyph: Symbols.playlist_add
+            text: songMenu.songCount > 1 ? qsTr("添加到歌单（%1 首）…").arg(songMenu.songCount)
+                                         : qsTr("添加到歌单…")
+            onTriggered: table.addToPlaylistRequested(songMenu.keys)
+        }
         MenuSeparator {
             visible: !table.voices
         }
@@ -1037,7 +1047,7 @@ Item {
             onTriggered: table.setLiked(songMenu.key, !songMenu.liked)
         }
         MenuItem {
-            visible: !table.voices && !songMenu.own
+            visible: !table.voices && !songMenu.own && !table.cloud
             height: visible ? implicitHeight : 0
             glyph: Symbols.playlist_add
             text: songMenu.songCount > 1 ? qsTr("收藏选中的 %1 首到歌单…").arg(songMenu.songCount)
